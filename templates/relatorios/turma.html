@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}{{ turma }}{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'relatorios:indice' %}?grade={{ grade.pk }}"><span class="seta" aria-hidden="true">←</span>Relatórios</a> <a class="botao secundario" href="{% url 'relatorios:curso' grade.pk turma.curso_id %}">Todas as turmas do curso</a> <button type="button" class="botao secundario" onclick="window.print()">Imprimir</button></div>
+<h1>{{ turma.curso.nome }}</h1>
+{% if request.GET.aviso %}<div class="msg msg-error aviso-problema" id="problema"><span><strong>Problema:</strong> {{ request.GET.aviso }}</span></div>
+<script>
+  // Leva até a primeira célula do problema, destacada em vermelho.
+  document.addEventListener("DOMContentLoaded", () => {
+    const celula = document.querySelector(".quadro td.problema");
+    if (celula) celula.scrollIntoView({block: "center"});
+  });
+</script>{% endif %}
+{% include "relatorios/_contexto_horario.html" %}
+{% for q in quadros %}{% include "relatorios/_quadro.html" %}{% endfor %}
+{% endblock %}

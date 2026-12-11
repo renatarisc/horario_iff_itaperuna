@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block ajuda %}relatorios{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir">
+  <a class="botao-voltar" href="{% url 'relatorios:todos_professores' grade.pk %}"><span class="seta" aria-hidden="true">←</span>Painel dos docentes</a>
+  {% if colunas %}<button type="button" class="botao secundario" onclick="window.print()">Imprimir</button>{% endif %}
+</div>
+<h1>{{ titulo }}</h1>
+{% include "relatorios/_contexto_horario.html" %}
+
+<div class="cartao nao-imprimir comparar-escolha">
+  <div class="chips">
+    {% for m in colunas %}<span class="chip">{{ m.professor.nome }} <a class="chip-remover" href="{{ m.remover_url }}" aria-label="Tirar {{ m.professor.nome }} da comparação" title="Tirar da comparação">×</a></span>{% empty %}<span class="ajuda">Escolha os docentes um a um ou uma área inteira.</span>{% endfor %}
+    {% if colunas|length > 1 %}<a class="botao secundario pequeno" href="{{ limpar_url }}">Tirar todos</a>{% endif %}
+  </div>
+  {% if cabe_mais %}
+  <form method="get" class="comparar-adicionar">
+    {% for i in ids %}<input type="hidden" name="prof" value="{{ i }}">{% endfor %}
+    <label>Área
+      <select name="area" onchange="this.form.prof_novo.value=''; this.form.submit()">
+        <option value="">Todas as áreas</option>{% for a in areas %}<option value="{{ a.pk }}"{% if a.pk == area_id %} selected{% endif %}>{{ a }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Adicionar docente{% if area_id %} da área{% endif %}
+      <select name="prof" id="prof_novo" onchange="this.form.submit()">
+        <option value="">Escolha…</option>{% for p in opcoes %}<option value="{{ p.pk }}">{{ p.nome }}</option>{% empty %}<option value="" disabled>Nenhum outro docente nesta área</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button class="botao pequeno">Adicionar</button></noscript>
+    {% if area_id and opcoes %}<button class="botao pequeno" name="todos_area" value="1" onclick="this.form.prof_novo.value=''">Adicionar todos da área ({{ opcoes|length }})</button>{% endif %}
+  </form>
+  {% else %}<p class="ajuda">Limite de {{ max_comparar }} docentes. Tire um para incluir outro.</p>{% endif %}
+</div>
+
+{% if colunas %}
+<div class="cartao">
+  <h2>Métricas lado a lado <small>({{ colunas|length }} docentes)</small></h2>
+  <div class="tabela-rolagem">
+  {% if lado_a_lado %}
+  <table class="tabela comparacao">
+    <thead><tr><th></th>{% for m in colunas %}<th><a href="{% url 'relatorios:professor' grade.pk m.professor.pk %}">{{ m.professor.nome }}</a></th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><th>Carga × faixa do perfil</th>{% for m in colunas %}<td>{% include "relatorios/_faixa.html" %}</td>{% endfor %}</tr>
+      {% for l in linhas %}<tr><th>{{ l.rotulo }}</th>{% for v in l.valores %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <table class="tabela comparacao-linhas">
+    <thead><tr><th>Docente</th><th class="col-faixa">Carga × faixa</th>{% for c, rotulo in metricas_cols %}<th>{{ rotulo }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for m in colunas %}<tr>
+        <td><a href="{% url 'relatorios:professor' grade.pk m.professor.pk %}">{{ m.professor.nome }}</a> <a class="chip-remover" href="{{ m.remover_url }}" title="Tirar da comparação" aria-label="Tirar {{ m.professor.nome }} da comparação">×</a></td>
+        <td class="col-faixa">{% include "relatorios/_faixa.html" %}</td>
+        {% for v in m.valores %}<td>{{ v }}</td>{% endfor %}
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  </div>
+</div>
+<div class="cartao">
+  <h2>Evolução da carga por semestre</h2>
+  {% if colunas|length > max_series %}<p class="ajuda">O gráfico mostra no máximo {{ max_series }} docentes (os primeiros por nome); a tabela traz todos.</p>{% endif %}
+  {% include "relatorios/_evolucao.html" %}
+</div>
+{% endif %}
+{% endblock %}

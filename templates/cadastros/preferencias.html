@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Preferências{% endblock %}
+{% block conteudo %}
+<h1>Preferências de turno – {{ professor }} ({{ semestre }})</h1>
+<div class="cartao">
+  <p>{{ form.turnos.help_text }}</p>
+  {{ form.non_field_errors }}{{ form.turnos.errors }}
+  <form method="post">{% csrf_token %}
+    <table class="quadro preferencias">
+      <thead><tr><th></th>{% for _, nome in turnos %}<th>{{ nome }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for dia, opcoes in linhas %}
+        <tr><th>{{ dia.label }}</th>
+          {% for valor, marcado in opcoes %}
+            <td><input type="checkbox" name="turnos" value="{{ valor }}" aria-label="{{ dia.label }} {{ valor }}" {% if marcado %}checked{% endif %}></td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <button class="botao">Salvar preferências</button>
+  </form>
+</div>
+{% endblock %}

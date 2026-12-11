@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block titulo %}Preferências de turno{% endblock %}
+{% block conteudo %}
+<h1>Preferências de turno</h1>
+
+<form method="get" class="cartao pref-semestre">
+  <label for="pref-semestre"><strong>Semestre</strong></label>
+  <select name="semestre" id="pref-semestre" onchange="this.form.submit()">
+    {% for s in semestres %}<option value="{{ s.pk }}"{% if s.pk == semestre.pk %} selected{% endif %}>{{ s }}{% if s.ativo %} (ativo){% endif %}</option>{% endfor %}
+  </select>
+  <span class="ajuda">Vale para o lançamento e para a visualização abaixo.
+    {{ quadros|length }} docente(s) com preferências · {{ sem_preferencias|length }} sem preferências.</span>
+  <noscript><button class="botao secundario pequeno">Mostrar</button></noscript>
+</form>
+
+{% if pode_lancar %}
+<section class="cartao" id="lancamento">
+  <h2>Lançar preferências</h2>
+  <p class="ajuda">Escolha o docente e marque os turnos em que pode dar aula (mínimo {{ minimo }}). Ao salvar, as preferências do docente em {{ semestre }} são substituídas pelas marcadas.</p>
+  {% if form.non_field_errors or form.turnos.errors %}<ul class="lista erro">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for e in form.turnos.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <form method="post" class="formulario" id="form-preferencias">{% csrf_token %}
+    <input type="hidden" name="semestre" value="{{ semestre.pk }}">
+    <div class="campo">
+      <label for="pref-professor">Docente</label>
+      <select name="professor" id="pref-professor" required>
+        <option value="">— escolha o docente —</option>
+        {% for p, tem in professores %}<option value="{{ p.pk }}"{% if professor and p.pk == professor.pk %} selected{% endif %}>{{ p.nome }}{% if tem %} ✓ já lançado{% endif %}</option>{% endfor %}
+      </select>
+    </div>
+    <table class="tabela quadro-preferencias editavel">
+      <thead><tr><th></th>{% for _, nome in turnos %}<th>{{ nome }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for dia, opcoes in linhas %}
+        <tr><th>{{ dia.label }}</th>
+          {% for valor, marcado, turno in opcoes %}
+            <td><label class="pref-celula"><input type="checkbox" name="turnos" value="{{ valor }}" aria-label="{{ dia.label }} – {{ turno }}" {% if marcado %}checked{% endif %}></label></td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="acoes pref-acoes">
+      <button class="botao">Salvar preferências</button>
+      <button type="button" class="botao secundario" data-marcar="1">Marcar todos</button>
+      <button type="button" class="botao secundario" data-marcar="0">Limpar</button>
+      <span class="ajuda" id="pref-contagem" aria-live="polite"></span>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="cartao" id="visualizacao">
+  <div class="pref-visualizacao-topo">
+    <h2>Preferências lançadas – {{ semestre }}</h2>
+    <form method="get" class="pref-busca">
+      <input type="hidden" name="semestre" value="{{ semestre.pk }}">
+      <input type="search" name="q" value="{{ busca }}" placeholder="Buscar docente" aria-label="Buscar docente">
+      <button class="botao secundario pequeno">Buscar</button>
+    </form>
+  </div>
+  <div class="pref-quadros">
+  {% for q in quadros %}
+    <article class="pref-cartao{% if professor and q.professor.pk == professor.pk %} selecionado{% endif %}" id="docente-{{ q.professor.pk }}">
+      <header>
+        <strong>{{ q.professor.nome }}</strong>
+        <span class="selo{% if q.abaixo %} aviso{% else %} ok{% endif %}" title="{% if q.abaixo %}Abaixo do mínimo de {{ minimo }}{% endif %}">{{ q.total }} turno{{ q.total|pluralize }}</span>
+      </header>
+      <table class="tabela quadro-preferencias">
+        <thead><tr><th></th>{% for _, nome in turnos %}<th>{{ nome }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for dia, opcoes in q.linhas %}
+          <tr><th>{{ dia.label }}</th>
+            {% for valor, marcado, turno in opcoes %}<td class="{% if marcado %}sim{% else %}nao{% endif %}" title="{{ dia.label }} – {{ turno }}">{% if marcado %}<span aria-label="disponível">✓</span>{% else %}<span aria-label="indisponível">–</span>{% endif %}</td>{% endfor %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if pode_lancar or pode_excluir %}
+      <div class="acoes-linha">
+        {% if pode_lancar %}<a class="botao secundario pequeno" href="?semestre={{ semestre.pk }}&professor={{ q.professor.pk }}#lancamento">Editar</a>{% endif %}
+        {% if pode_excluir %}<form method="post" class="inline" onsubmit="return confirm('Excluir as preferências de {{ q.professor.nome|escapejs }} em {{ semestre }}?')">{% csrf_token %}
+          <input type="hidden" name="semestre" value="{{ semestre.pk }}"><input type="hidden" name="professor" value="{{ q.professor.pk }}">
+          <button class="botao secundario pequeno perigo" name="acao" value="excluir">Excluir</button></form>{% endif %}
+      </div>
+      {% endif %}
+    </article>
+  {% empty %}
+    <p class="ajuda">{% if busca %}Nenhum docente encontrado com “{{ busca }}”.{% else %}Nenhuma preferência lançada em {{ semestre }}.{% endif %}</p>
+  {% endfor %}
+  </div>
+
+  {% if sem_preferencias and not busca %}
+  <h3 class="pref-sem-titulo">Docentes ativos sem preferências em {{ semestre }} <span class="selo aviso">{{ sem_preferencias|length }}</span></h3>
+  <p class="ajuda">Sem preferências, o gerador considera o docente disponível em todos os turnos.</p>
+  <div class="pref-sem">
+    {% for p in sem_preferencias %}{% if pode_lancar %}<a class="botao secundario pequeno" href="?semestre={{ semestre.pk }}&professor={{ p.pk }}#lancamento">{{ p.nome }}</a>{% else %}<span class="selo">{{ p.nome }}</span>{% endif %}{% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<script>
+(function () {
+  const form = document.getElementById("form-preferencias");
+  if (!form) return;
+  const caixas = [...form.querySelectorAll("input[name=turnos]")];
+  const contagem = document.getElementById("pref-contagem");
+  const minimo = {{ minimo }};
+  function contar() {
+    const n = caixas.filter(c => c.checked).length;
+    contagem.textContent = n + " turno(s) marcado(s)" + (n < minimo ? " · faltam " + (minimo - n) + " para o mínimo" : "");
+    contagem.classList.toggle("falta", n < minimo);
+  }
+  form.addEventListener("change", e => {
+    // Trocar o docente carrega as preferências já lançadas dele.
+    if (e.target.id === "pref-professor") {
+      const url = new URL(location.href);
+      url.searchParams.set("semestre", "{{ semestre.pk }}");
+      url.searchParams.set("professor", e.target.value);
+      url.hash = "lancamento";
+      location.href = url;
+      return;
+    }
+    contar();
+  });
+  form.querySelectorAll("[data-marcar]").forEach(b => b.addEventListener("click", () => {
+    caixas.forEach(c => c.checked = b.dataset.marcar === "1");
+    contar();
+  }));
+  contar();
+})();
+</script>
+{% endblock %}

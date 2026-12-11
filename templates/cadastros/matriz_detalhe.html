@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}{{ matriz }}{% endblock %}
+{% block ajuda %}matriz{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'cadastros:lista' 'matrizes' %}"><span class="seta" aria-hidden="true">←</span>Matrizes curriculares</a> <button type="button" class="botao secundario" onclick="window.print()">Imprimir</button></div>
+<h1>Matriz curricular – {{ matriz.curso.nome }} <small>{{ matriz.ano }}</small></h1>
+<div class="cartao">
+  <p><strong>Forma de oferta:</strong> {{ matriz.get_forma_oferta_display }} · <strong>Regime:</strong> {{ matriz.get_regime_display }} ·
+     <strong>{{ matriz.rotulo_serie|capfirst }}s:</strong> {{ matriz.quantidade_series }} ·
+     <strong>Hora/aula:</strong> {{ matriz.minutos_hora_aula }} min ·
+     <strong>Semanas letivas por {{ matriz.rotulo_serie }}:</strong> {{ matriz.semanas }}</p>
+  <p class="ajuda">Carga em horas = aulas semanais × {{ matriz.semanas }} semanas × {{ matriz.minutos_hora_aula }} min ÷ 60.</p>
+  <div class="acoes nao-imprimir">
+    {% if pode_editar_componentes %}<a class="botao" href="{% url 'cadastros:matriz_componentes' matriz.pk %}">Incluir/editar componentes curriculares</a>{% endif %}
+    {% if pode_editar %}<a class="botao secundario" href="{% url 'cadastros:editar' 'matrizes' matriz.pk %}">Editar dados da matriz</a>{% endif %}
+  </div>
+  {% if quadro.sem_nucleo_qtd %}<p class="msg msg-warning">{{ quadro.sem_nucleo_qtd }} componente(s) sem núcleo definido: entram na carga horária total, mas não nos subtotais por núcleo.</p>{% endif %}
+  {% if quadro.sem_serie %}<p class="msg msg-warning">Há componentes sem {{ matriz.rotulo_serie }} definido(a).</p>{% endif %}
+</div>
+
+{% for s in quadro.series %}
+<section class="quadro-bloco">
+  <h2>{% if s.etapa %}{{ s.etapa }}{{ matriz.ordinal }} {{ matriz.rotulo_serie }}{% else %}Sem {{ matriz.rotulo_serie }}{% endif %}</h2>
+  <table class="tabela">
+    <thead><tr><th>Componente curricular</th><th>Núcleo</th><th>Aulas semanais</th><th>Total (h/a)</th><th>Carga horária (h)</th></tr></thead>
+    <tbody>
+    {% for i in s.itens %}
+      <tr><td>{{ i.disciplina.nome }}</td><td>{{ i.disciplina.get_nucleo_display|default:"—" }}</td><td>{{ i.disciplina.aulas_semanais }}</td><td>{{ i.total_ha }}</td><td>{{ i.horas|floatformat:2 }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>{{ matriz.total_da_serie }}</th><th></th><th>{{ s.aulas_semanais }}</th><th>{{ s.total_ha }}</th><th>{{ s.horas|floatformat:2 }}</th></tr></tfoot>
+  </table>
+</section>
+{% empty %}
+<div class="cartao"><p>Nenhum componente curricular cadastrado nesta matriz.</p></div>
+{% endfor %}
+
+<div class="cartao">
+  <h2>Totais da matriz</h2>
+  <table class="tabela totais">
+    <tbody>
+    {% for rotulo, valor in quadro.totais %}
+      <tr><th>{{ rotulo }}</th><td>{% if valor is None %}Não se aplica{% else %}{{ valor|floatformat:2 }} h{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if matriz.observacoes %}<div class="cartao"><h2>Observações</h2><p>{{ matriz.observacoes|linebreaksbr }}</p></div>{% endif %}
+{% endblock %}

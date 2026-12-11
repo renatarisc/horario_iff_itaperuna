@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block ajuda %}relatorios{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir">
+  {% if pode_ver_painel %}<a class="botao-voltar" href="{% url 'relatorios:todos_professores' grade.pk %}"><span class="seta" aria-hidden="true">←</span>Painel dos docentes</a>
+  {% else %}<a class="botao-voltar" href="{% url 'relatorios:indice' %}?grade={{ grade.pk }}"><span class="seta" aria-hidden="true">←</span>Relatórios</a>{% endif %}
+  {% if pode_ver_painel %}<a class="botao secundario" href="{% url 'relatorios:comparar_professores' grade.pk %}?prof={{ professor.pk }}">Comparar com…</a>{% endif %}
+  <button type="button" class="botao secundario" onclick="window.print()">Imprimir</button>
+</div>
+{% if pode_ver_painel %}
+<div class="busca-ficha nao-imprimir">
+  <input type="search" id="busca-docente" list="docentes-busca" placeholder="Abrir outro professor…" autocomplete="off" aria-label="Abrir outro professor">
+  <datalist id="docentes-busca">{% for p in opcoes_busca %}<option value="{{ p.nome }}" data-url="{% url 'relatorios:professor' grade.pk p.pk %}"></option>{% endfor %}</datalist>
+</div>
+{% endif %}
+
+{% if request.GET.aviso %}<div class="msg msg-error aviso-problema" id="problema"><span><strong>Problema:</strong> {{ request.GET.aviso }}</span></div>
+<script>
+  // Leva até a primeira célula do problema, destacada em vermelho.
+  document.addEventListener("DOMContentLoaded", () => {
+    const celula = document.querySelector(".quadro td.problema");
+    if (celula) celula.scrollIntoView({block: "center"});
+  });
+</script>{% endif %}
+<div class="cartao destaque ficha-docente">
+  <div class="ficha-topo">
+    <div>
+      <h1>{{ professor.nome }}</h1>
+      <p class="ajuda">{{ m.areas|default:"Sem área cadastrada" }} · {% if professor.perfil %}{{ professor.perfil.nome }} ({{ m.minimo }}–{{ m.limite }} h/a){% else %}sem perfil RAD{% endif %} </p>
+      {% include "relatorios/_contexto_horario.html" %}
+    </div>
+    <span class="situacao situacao-{{ m.situacao }}">{{ m.situacao_rotulo }}</span>
+  </div>
+  <div class="ficha-carga">
+    <div class="metrica grande"><span>Carga total</span><strong>{{ m.total }} <small>h/a</small></strong><em>{{ m.aulas }} de aula + {{ m.ensino }} de atividades de ensino</em></div>
+    <div class="ficha-faixa">{% include "relatorios/_faixa.html" %}
+      {% if m.limite is not None %}<p class="ajuda">Faixa do perfil: {{ m.minimo }} a {{ m.limite }} h/a.</p>{% else %}<p class="ajuda">Sem perfil RAD: não há faixa para comparar. Defina o perfil em Cadastros › Professores.</p>{% endif %}
+    </div>
+  </div>
+  <div class="metricas">
+    <div class="metrica"><span>Dias com aula</span><strong>{{ m.dias }} <small>de 5</small></strong></div>
+    <div class="metrica"><span>Máximo de aulas num dia</span><strong>{{ m.max_dia }}</strong></div>
+    <div class="metrica"><span>Janelas</span><strong>{{ m.janelas }} <small>tempo(s)</small></strong><em>vagos entre aulas do mesmo turno</em></div>
+    <div class="metrica"><span>Preferências atendidas</span><strong>{% if m.preferencias is not None %}{{ m.preferencias }}%{% else %}–{% endif %}</strong><em>{% if m.preferencias is None %}sem preferências cadastradas{% else %}aulas nos turnos que pediu{% endif %}</em>{% if request.user.eh_diretor %}<a class="botao secundario mini nao-imprimir botao-metrica" href="{% url 'cadastros:preferencias' professor.pk %}?semestre={{ grade.semestre_id }}">Ver preferências</a>{% elif request.user.professor == professor %}<a class="botao secundario mini nao-imprimir botao-metrica" href="{% url 'cadastros:minhas_preferencias' %}?semestre={{ grade.semestre_id }}">Ver preferências</a>{% endif %}</div>
+    <div class="metrica"><span>Turmas · disciplinas · cursos</span><strong>{{ m.turmas }} · {{ m.disciplinas }} · {{ m.cursos }}</strong></div>
+  </div>
+</div>
+
+{% if atividades %}
+<div class="cartao"><h2>Atividades de ensino</h2><ul>{% for a in atividades %}<li>{{ a.get_tipo_display }} – {{ a.horas }} h/a{% if a.alunos %}: {{ a.alunos|join:", " }}{% endif %}</li>{% endfor %}</ul></div>
+{% endif %}
+
+{% with q=quadro %}{% include "relatorios/_quadro.html" with modo_professor=True pode_ajustar=False %}{% endwith %}
+
+<div class="cartao nao-imprimir-quebra">
+  <h2>Evolução da carga por semestre <small>(aulas atribuídas + atividades de ensino)</small></h2>
+  {% include "relatorios/_evolucao.html" %}
+</div>
+
+{% if pode_ver_painel %}
+<script>
+(function () {
+  const campo = document.getElementById("busca-docente");
+  campo.addEventListener("input", () => {
+    const opcao = [...document.querySelectorAll("#docentes-busca option")].find((o) => o.value === campo.value);
+    if (opcao) window.location = opcao.dataset.url;
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

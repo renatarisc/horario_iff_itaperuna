@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Horários manuais{% endblock %}
+{% block ajuda %}grade-manual{% endblock %}
+{% block conteudo %}
+<h1>Horários manuais</h1>
+<p class="ajuda">{{ semestre }} · Monte à mão, numa grade semanal, as aulas que devem ficar em lugares definidos.
+  Depois, em <strong>Gerar horário</strong>, escolha o horário manual em “Usar horário manual”: essas aulas ficam travadas e o
+  sistema só completa o que falta.</p>
+
+<section class="cartao">
+  <h2>Novo horário manual</h2>
+  <form method="post" class="formulario manual-nova">{% csrf_token %}
+    <div class="campo{% if form.nome.errors %} com-erro{% endif %}">
+      {{ form.nome.label_tag }} {{ form.nome }}
+      <div class="helptext">{{ form.nome.help_text }}</div>{{ form.nome.errors }}
+    </div>
+    <button class="botao">Criar e montar</button>
+  </form>
+</section>
+
+<table class="tabela">
+  <thead><tr><th>Nome</th><th>Aulas colocadas</th><th>Turmas</th><th>Atualizado em</th><th></th></tr></thead>
+  <tbody>
+  {% for g in grades %}
+    <tr>
+      <td><a href="{% url 'horarios:manual_editar' g.pk %}">{{ g.nome }}</a></td>
+      <td>{{ g.total }}</td><td>{{ g.turmas }}</td><td>{{ g.atualizado_em|date:"d/m/Y H:i" }}</td>
+      <td class="acoes-linha">
+        <a class="botao pequeno" href="{% url 'horarios:manual_editar' g.pk %}">Montar</a>
+        <a class="botao secundario pequeno" href="{% url 'horarios:gerar' %}?grade_manual={{ g.pk }}">Gerar horário a partir deste</a>
+        <form method="post" action="{% url 'horarios:manual_excluir' g.pk %}" class="inline"
+              onsubmit="return confirm('Excluir o horário manual “{{ g.nome|escapejs }}” e todas as suas aulas?')">{% csrf_token %}
+          <button class="botao secundario perigo pequeno">Excluir</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="5">Nenhum horário manual ainda.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

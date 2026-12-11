@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titulo %}Ajuda{% endblock %}
+{% block conteudo %}
+<h1>Ajuda – como funciona o sistema</h1>
+<nav class="cartao sumario">
+  <a href="#fluxo">Passo a passo</a> · <a href="#cadastros">Cadastros</a> · <a href="#matriz">Matriz curricular</a> ·
+  <a href="#atividades">Atividades de ensino</a> · <a href="#importar">Importar planilhas</a> · <a href="#gerar">Gerar horário</a> ·
+  <a href="#premissas">Premissas</a> · <a href="#penalidade">Penalidade</a> · <a href="#semente">Semente</a> ·
+  <a href="#grade">Horários e avisos</a> · <a href="#relatorios">Relatórios</a> · <a href="#laboratorios">Laboratórios</a>
+</nav>
+
+<section class="cartao" id="fluxo"><h2>Passo a passo do semestre</h2>
+<ol>
+  <li>Cadastre (ou importe) o <strong>semestre letivo</strong> e marque-o como ativo.</li>
+  <li>Importe ou cadastre <strong>perfis RAD, cursos, laboratórios e disciplinas</strong> (matriz curricular).</li>
+  <li>Os docentes preenchem as <strong>preferências de turno</strong> (ou importe a planilha do formulário).</li>
+  <li>Importe a <strong>alocação</strong> (turma × disciplina × docente). Disciplinas sem docente são distribuídas automaticamente.</li>
+  <li>Em <strong>Gerar horário</strong>, escolha as premissas e gere uma versão. Confira erros e avisos, ajuste à mão se preciso e <strong>publique</strong>.</li>
+</ol></section>
+
+<section class="cartao" id="cadastros"><h2>Cadastros</h2>
+<p>Todos os dados que antes ficavam no painel administrativo podem ser mantidos no menu <strong>Cadastros</strong>: listar, buscar, filtrar, incluir, editar e excluir.
+Registros em uso (por exemplo, um curso com turmas) não podem ser excluídos.</p>
+<p><strong>Regime do curso</strong>: anual (séries/anos – técnicos integrados) ou semestral (períodos – graduações e demais).</p>
+<p><strong>Atribuições</strong>: qual docente ministra cada disciplina em cada turma. O botão <em>Alocar docentes automaticamente</em> escolhe, para as disciplinas sem docente,
+um docente ativo da mesma área da disciplina, sem passar do máximo do perfil RAD e priorizando quem tem menos carga (primeiro quem está abaixo do mínimo).</p></section>
+
+<section class="cartao" id="matriz"><h2>Matriz curricular</h2>
+<p>Cada curso pode ter matrizes de anos diferentes. A matriz informa forma de oferta, regime, quantidade de séries/períodos e a <strong>duração da hora/aula</strong> (padrão 50 minutos).</p>
+<p>Os <strong>componentes curriculares</strong> (disciplinas) pertencem a uma série/período e a um núcleo: <strong>Básico, Politécnico ou Tecnológico</strong>.
+A carga em horas é: aulas semanais × semanas letivas × minutos da hora/aula ÷ 60 (semanas: 40 no regime anual e 20 no semestral, ajustável).</p>
+<p>A tela da matriz mostra os subtotais por núcleo, a carga horária total (obrigatória), a parte profissionalizante (Politécnico + Tecnológico),
+o estágio (não obrigatório) e as atividades complementares, quando houver.</p></section>
+
+<section class="cartao" id="atividades"><h2>Atividades de ensino do docente</h2>
+<p>NDE e orientações (TCC de graduação, pós e técnico; estágio). Nas orientações, informe os nomes dos alunos. Somadas, valem no máximo <strong>4 h/a</strong>
+e entram na carga horária do docente (aulas + atividades) conferida com o perfil RAD. Acesse em Cadastros › Professores › <em>atividades de ensino</em>.</p></section>
+
+<section class="cartao" id="importar"><h2>Importar planilhas</h2>
+<p>Cada envio mostra uma <strong>prévia</strong>; nada é gravado até você confirmar. Linhas com erro são ignoradas.
+Na planilha de disciplinas, a coluna <strong>Núcleo</strong> é opcional. Na alocação, a coluna <strong>Docente</strong> é opcional: sem docente, o sistema escolhe pela área.
+Cursos de graduação criados sem a quantidade de períodos recebem o valor informado no formulário (padrão 8).</p></section>
+
+<section class="cartao" id="gerar"><h2>Gerar horário</h2>
+<p>O gerador monta o horário automaticamente: coloca primeiro as aulas fixadas, depois as aulas mais difíceis (laboratório, docentes com poucos turnos livres),
+sempre na posição com menor penalidade que não viole nenhuma premissa obrigatória. O que não couber vira pendência no relatório da geração.</p>
+<p><strong>Tentativas</strong>: quantas vezes o horário é montado do zero, em ordens diferentes. O sistema fica com a melhor tentativa
+(menos aulas pendentes e, depois, menor penalidade). Mais tentativas = melhor resultado, porém mais demora.</p>
+<p><strong>Manter aulas fixadas do horário</strong>: aproveita as aulas que você travou (🔒) num horário anterior.</p>
+<p><strong>Usar horário manual</strong>: as aulas do horário manual escolhido entram travadas (🔒) exatamente onde foram colocadas; o gerador só completa as que faltam.</p>
+<p><strong>Regras excepcionais por docente</strong>: na própria tela de geração, inclua restrições como “docente X não pode dar aula às 07h30”.</p>
+<p><strong>Disciplinas de 4 tempos</strong>: em cursos diurnos não superiores ficam 2 + 2 em dias diferentes; nos superiores diurnos ficam de preferência juntos. Nos cursos noturnos é obrigatório: todos os tempos da disciplina seguidos na mesma noite.</p></section>
+
+<section class="cartao" id="grade-manual"><h2>Horário manual</h2>
+<p>Em <strong>Horário manual</strong>, crie um horário manual, escolha o curso e a turma, clique numa disciplina da lista abaixo da grade e depois nos horários da grade semanal.
+Para tirar uma aula, passe o mouse sobre ela e use <strong>Retirar</strong>. Choques de turma, docente ou laboratório não são aceitos;
+ao escolher a disciplina, ficam em verde as células dentro da disponibilidade do docente e em cinza as de fora ou com regra de indisponibilidade dele. Choques, bloqueios e excesso de aulas impedem; o resto é aceito com aviso (fora da disponibilidade ou com regra do docente, docente sem almoço ou em 3 turnos no dia, laboratório indisponível,
+almoço da turma, disciplina de 3 tempos separada, tempos noturnos separados). Horários hachurados indicam que o docente já está em outra turma.</p>
+<p>Na tela <strong>Gerar horário</strong>, escolha o horário manual em “Usar horário manual”: o sistema não muda nenhuma aula colocada à mão e gera o restante.</p></section>
+
+<section class="cartao" id="premissas"><h2>Premissas</h2>
+<p>São as regras consideradas na geração. Todas vêm marcadas; desmarque as que não quer considerar naquela versão (fica registrado no horário).
+<strong>Obrigatórias</strong> nunca são violadas pelo gerador. <strong>Desejáveis</strong> podem ser descumpridas, mas geram penalidade.
+Choques e turnos do curso não podem ser desmarcados.</p></section>
+
+<section class="cartao" id="penalidade"><h2>O que é penalidade?</h2>
+<p>É uma pontuação de quanto o horário deixa de cumprir as premissas <strong>desejáveis</strong>. Cada descumprimento soma pontos, por exemplo:
+disciplina com mais de 2 aulas no dia (40), docente em turnos não consecutivos (20),
+aulas da disciplina no mesmo dia mas não seguidas (15), aula após as 17h (8), janela na turma (2 por tempo vago).
+<strong>Quanto menor, melhor</strong>; zero significa que todas as desejáveis foram cumpridas. Serve para comparar versões.</p></section>
+
+<section class="cartao" id="semente"><h2>O que é semente?</h2>
+<p>O gerador usa sorteios para desempatar posições e variar a ordem das aulas. A <strong>semente</strong> é o número que inicia esses sorteios:
+com a mesma semente e os mesmos dados, o resultado é sempre o mesmo (útil para reproduzir uma versão). Deixe vazio para um sorteio novo a cada geração —
+a semente usada fica anotada no relatório da geração.</p></section>
+
+<section class="cartao" id="grade"><h2>Horários e avisos</h2>
+<p>Cada geração cria uma <strong>versão</strong> (rascunho). Rascunhos só são vistos por quem monta horários; a versão <strong>publicada</strong> é a oficial do semestre.
+Qualquer versão pode ser <strong>baixada em planilha</strong> (.xlsx), com abas por turma, docentes, laboratórios e a lista de aulas.</p>
+<p>A tela do horário mostra violações de regras obrigatórias (erros) e <strong>avisos</strong> das desejáveis. Use o filtro <em>Tipo de aviso</em> para ver só um tipo.
+Nos quadros, é possível <em>mover</em> uma aula (o sistema confere as regras) e <em>travar</em> uma aula para mantê-la nas próximas gerações.</p></section>
+
+<section class="cartao" id="relatorios"><h2>Relatórios</h2>
+<p>Horários por turma, curso, todos os cursos, docente e todos os docentes, com os nomes completos das disciplinas. O relatório de todos os docentes traz um
+<strong>painel</strong>: comparação de aulas entre docentes da mesma área, evolução da carga por semestre e ocupações do perfil RAD (projetos, coordenação, direção).</p></section>
+
+<section class="cartao" id="laboratorios"><h2>Laboratórios</h2>
+<p>Cada laboratório tem uma <strong>área prioritária</strong>. O relatório de laboratórios mostra a ocupação semanal (aulas + atividades extras), com filtro por área ou laboratório.
+<strong>Atividades extras</strong> (monitoria, projetos, manutenção) são cadastradas em Cadastros › Atividades extras em laboratórios; o laboratório fica indisponível para aulas nesses horários.</p></section>
+{% endblock %}

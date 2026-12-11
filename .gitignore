@@ -1,0 +1,17 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+staticfiles/
+.idea/
+*.log
+
+# Banco e cópias de segurança (têm dados reais)
+*.sqlite3
+*.sqlite3.*
+db.sqlite3.bak*
+
+# Configuração local do Claude Code
+.claude/settings.local.json

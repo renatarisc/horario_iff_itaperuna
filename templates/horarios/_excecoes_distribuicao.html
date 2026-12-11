@@ -1,0 +1,39 @@
+{# Exceções à premissa "Aulas distribuídas na semana" (incluída em gerar.html). #}
+<div class="premissa-painel">
+  {% if perms.horarios.add_regraexcecao or excecoes_distribuicao %}
+  <div class="premissa-painel-topo">
+    {% if perms.horarios.add_regraexcecao %}<button type="button" class="botao secundario pequeno" data-abre="painel-excecao" aria-expanded="false" aria-controls="painel-excecao">+ Incluir exceção</button>{% endif %}
+    {% if excecoes_distribuicao %}<button type="button" class="botao secundario pequeno" data-expande="tabela-excecoes" aria-expanded="false" aria-controls="tabela-excecoes"><span class="seta-expandir" aria-hidden="true">▸</span> Ver exceções cadastradas ({{ excecoes_distribuicao|length }})</button>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if perms.horarios.add_regraexcecao %}
+  <div class="formulario painel-regra" id="painel-excecao" data-recolhivel hidden>
+    <p class="ajuda">Exceção: todas as aulas da disciplina seguidas no mesmo dia, em vez de distribuídas na semana
+      (ex.: docente pede as 4 aulas em sequência). Só disciplinas de 4 tempos ou mais. Se não couber, o gerador volta a dividir em 2 + 2 e avisa.</p>
+    <div class="painel-regra-campos">
+      <div class="campo">{{ excecao_form.atribuicao.label_tag }} {{ excecao_form.atribuicao }}</div>
+      <div class="campo">{{ excecao_form.descricao.label_tag }} {{ excecao_form.descricao }}<div class="helptext">Opcional; se vazio, é montado automaticamente.</div></div>
+    </div>
+    <div class="acoes">
+      <button class="botao" form="form-excecao-distribuicao">Salvar exceção</button>
+      <button type="button" class="botao secundario" data-fecha="painel-excecao">Cancelar</button>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if excecoes_distribuicao %}
+  <table class="tabela compacta" id="tabela-excecoes" data-recolhivel hidden>
+    <thead><tr><th>Turma</th><th>Disciplina</th><th>Docente</th><th>Motivo</th><th></th></tr></thead>
+    <tbody>
+    {% for r in excecoes_distribuicao %}
+      <tr><td>{{ r.atribuicao.turma }}</td>
+        <td>{{ r.atribuicao.disciplina.nome }} <span class="selo">{{ r.atribuicao.disciplina.aulas_semanais }} seguidas</span></td>
+        <td>{{ r.atribuicao.professor|default:"—" }}</td>
+        <td>{{ r.descricao }}{% if not r.ativa %} <em>(inativa)</em>{% endif %}</td>
+        <td class="acoes-linha">{% if perms.horarios.delete_regraexcecao %}<button class="botao secundario pequeno perigo" form="form-excluir-regra" formaction="{% url 'horarios:excecao_distribuicao_excluir' r.pk %}" data-confirmar="Excluir a exceção de {{ r.atribuicao.disciplina.nome }} – {{ r.atribuicao.turma }}?">Excluir</button>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>

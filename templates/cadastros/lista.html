@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}{{ cad.titulo }}{% endblock %}
+{% block ajuda %}cadastros{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'cadastros:indice' %}"><span class="seta" aria-hidden="true">←</span>Cadastros</a></div>
+<h1>{{ cad.titulo }} <small>{{ total }} registro(s)</small>
+  {% if semestre_exibido %}<span class="selo-semestre" title="Para ver outro semestre, use o filtro Semestre abaixo.">{% if semestre_exibido.todos %}Todos os semestres{% else %}Semestre {{ semestre_exibido.semestre }}{% if semestre_exibido.ativo %} · ativo{% endif %}{% endif %}</span>{% endif %}
+</h1>
+{% if cad.descricao %}<p class="ajuda">{{ cad.descricao }}</p>{% endif %}
+<div class="acoes">
+  {% if pode_incluir %}<a class="botao" href="{% url 'cadastros:novo' cad.slug %}">Incluir {{ cad.nome }}</a>{% endif %}
+  {% if cad.slug == "atribuicoes" and pode_editar %}
+    <form method="post" action="{% url 'cadastros:alocar_docentes' %}">{% csrf_token %}
+      <button class="botao" title="Escolhe docentes da área da disciplina, equilibrando a carga horária">Alocar docentes automaticamente (disciplinas sem docente)</button>
+    </form>
+  {% endif %}
+</div>
+{% if cad.busca or filtros %}
+<form method="get" class="filtros cartao">
+  {% if cad.busca %}<label>Buscar <input type="text" name="q" value="{{ busca }}" placeholder="Digite parte do nome..."></label>{% endif %}
+  {% for f in filtros %}
+    <label>{{ f.rotulo }}
+      <select name="{{ f.nome }}">
+        <option value="">Todos</option>
+        {% for valor, texto in f.escolhas %}<option value="{{ valor }}"{% if valor == f.valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+      </select>
+    </label>
+  {% endfor %}
+  <div class="filtros-botoes"><button class="botao">Filtrar</button> <a class="botao secundario" href="{% url 'cadastros:lista' cad.slug %}">Limpar</a></div>
+</form>
+{% endif %}
+<table class="tabela">
+  <thead><tr>{% for c in colunas %}<th>{{ c }}</th>{% endfor %}<th class="nao-imprimir"></th></tr></thead>
+  <tbody>
+  {% for obj, valores in linhas %}
+    <tr>
+      {% for v in valores %}<td>{% if forloop.first %}{% if cad.detalhe_url %}<a href="{% url cad.detalhe_url obj.pk %}">{{ v }}</a>{% elif pode_editar %}<a href="{% url 'cadastros:editar' cad.slug obj.pk %}">{{ v }}</a>{% else %}{{ v }}{% endif %}{% else %}{{ v }}{% endif %}</td>{% endfor %}
+      <td class="nao-imprimir acoes-linha">
+        {% for rotulo, url in cad.acoes_linha %}<a class="botao secundario pequeno" href="{% url url obj.pk %}">{{ rotulo }}</a>{% endfor %}
+        {% if pode_editar %}<a class="botao secundario pequeno" href="{% url 'cadastros:editar' cad.slug obj.pk %}">Editar</a>{% endif %}
+        {% if pode_excluir %}<a class="botao secundario pequeno perigo" href="{% url 'cadastros:excluir' cad.slug obj.pk %}">Excluir</a>{% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="{{ colunas|length|add:1 }}">Nenhum registro encontrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if pagina.has_other_pages %}
+<p class="paginacao">
+  {% if pagina.has_previous %}<a class="botao-voltar" href="?{{ params }}&pagina={{ pagina.previous_page_number }}"><span class="seta" aria-hidden="true">←</span>Anterior</a>{% endif %}
+  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+  {% if pagina.has_next %}<a class="botao-voltar avancar" href="?{{ params }}&pagina={{ pagina.next_page_number }}">Próxima<span class="seta" aria-hidden="true">→</span></a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

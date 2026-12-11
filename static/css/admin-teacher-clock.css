@@ -1,0 +1,82 @@
+/* Tema do Admin do Django com a paleta Teacher Clock (ver static/css/app.css).
+   O Admin fica sempre no tema claro, igual ao site. */
+:root, html[data-theme="light"], html[data-theme="dark"], html[data-theme="auto"] {
+  --tc-verde-escuro: #28372C; --tc-verde-abas: #3C4B3E; --tc-amarelo: #E8C148; --tc-amarelo-escuro: #D4AC33;
+  --tc-creme-1: #FAF3DA; --tc-creme-2: #F7E9BF; --tc-creme-3: #F4E0A4;
+
+  --primary: var(--tc-verde-escuro);
+  --secondary: var(--tc-verde-abas);
+  --accent: var(--tc-amarelo);
+  --primary-fg: #fff;
+
+  --body-fg: #28372C; --body-bg: #FFFFFF; --body-quiet-color: #656E66; --body-medium-color: #3C4B3E;
+  --body-loud-color: #28372C;
+
+  --header-color: #E9EEE9; --header-branding-color: #fff; --header-bg: var(--tc-verde-escuro);
+  --header-link-color: var(--tc-amarelo);
+
+  --breadcrumbs-fg: #DDE3DD; --breadcrumbs-link-fg: #fff; --breadcrumbs-bg: var(--tc-verde-abas);
+
+  --link-fg: var(--tc-verde-escuro); --link-hover-color: var(--tc-amarelo-escuro); --link-selected-fg: var(--tc-verde-abas);
+
+  --hairline-color: #E1E3DE; --border-color: #E1E3DE;
+  --error-fg: #b3261e; --message-success-bg: var(--tc-creme-2); --message-warning-bg: var(--tc-creme-3);
+  --message-error-bg: #fbe9e7;
+
+  --darkened-bg: #F7F7F4; --selected-bg: var(--tc-creme-2); --selected-row: #E5E7E6;
+
+  --button-fg: var(--tc-verde-escuro); --button-bg: var(--tc-amarelo); --button-hover-bg: var(--tc-amarelo-escuro);
+  --default-button-bg: var(--tc-amarelo); --default-button-hover-bg: var(--tc-amarelo-escuro);
+  --close-button-bg: #fff; --close-button-hover-bg: var(--tc-creme-2);
+  --delete-button-bg: #b3261e; --delete-button-hover-bg: #8f1e18;
+
+  --object-tools-fg: var(--tc-verde-escuro); --object-tools-bg: var(--tc-amarelo); --object-tools-hover-bg: var(--tc-amarelo-escuro);
+  color-scheme: light;
+}
+
+/* o site não tem tema escuro: some o botão de alternar tema */
+.theme-toggle { display: none !important; }
+
+/* cabeçalho com a logo */
+#header { padding: 10px 40px; }
+#site-name a.marca-admin { display: inline-flex; align-items: center; gap: .6rem; color: #fff; font-weight: 700; }
+#site-name a.marca-admin img { border-radius: 8px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+#user-tools a { border-bottom: 0; }
+#user-tools a:hover, #user-tools a:focus { color: #fff; text-decoration: none; }
+
+/* módulos como cards brancos com sombra; título em verde-lousa com linha amarela */
+.module, #content-related .module { background: #fff; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(40,55,44,.06), 0 4px 14px rgba(40,55,44,.08); }
+.module h2, .module caption, .inline-group h2 { background: var(--tc-verde-escuro); color: #fff;
+  border-bottom: 2px solid var(--tc-amarelo); }
+#content-related { background: transparent; }
+#content-related h3 { color: var(--tc-verde-escuro); }
+
+/* tabelas */
+thead th, tfoot td { background: var(--tc-creme-2); color: var(--tc-verde-escuro); }
+thead th a:link, thead th a:visited { color: var(--tc-verde-escuro); }
+tr:nth-child(even) { background: #FAFAF8; }
+#changelist table tbody tr:hover, .module table tbody tr:hover { background: #E5E7E6; }
+
+/* links sem sublinhado; amarelo ao passar o mouse */
+a:link, a:visited { text-decoration: none; }
+a:focus, a:hover { color: var(--tc-amarelo-escuro); }
+
+/* botões: amarelo com texto verde-escuro; secundários brancos com contorno amarelo */
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+  color: var(--tc-verde-escuro); font-weight: 600; border-radius: 99px; }
+.submit-row a.deletelink { border-radius: 99px; }
+.object-tools a:link, .object-tools a:visited { color: var(--tc-verde-escuro); font-weight: 600; border-radius: 99px; }
+.object-tools a.addlink { background-image: none; padding-left: 12px; }
+.object-tools a.addlink::before { content: "+ "; }
+.cancel-link, a.closelink, .button.cancel-link { background: #fff !important; color: var(--tc-verde-escuro) !important;
+  border: 2px solid var(--tc-amarelo); }
+
+/* ícones verdes de "Adicionar"/"Modificar" ficam no tom do site */
+a.addlink, a.changelink, a.inlinechangelink, a.viewlink { color: var(--tc-verde-escuro); }
+a.addlink:hover, a.changelink:hover { color: var(--tc-amarelo-escuro); }
+
+/* filtro lateral e paginação */
+#changelist-filter h2 { background: var(--tc-verde-escuro); color: #fff; }
+#changelist-filter li.selected a { color: var(--tc-amarelo-escuro) !important; }
+.paginator .this-page { background: var(--tc-amarelo); color: var(--tc-verde-escuro); border-radius: 6px; padding: 2px 6px; }

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titulo %}{{ grade.nome }}{% endblock %}
+{% block ajuda %}grade{% endblock %}
+{% block conteudo %}
+{% if perms.horarios.view_gradehorario and eh_diretor %}<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'horarios:lista' %}"><span class="seta" aria-hidden="true">←</span>Horários</a></div>{% endif %}
+<h1>{{ grade }}</h1>
+<div class="acoes">
+  <a class="botao" href="{% url 'relatorios:indice' %}?grade={{ grade.pk }}">Relatórios</a>
+  <a class="botao secundario" href="{% url 'horarios:baixar' grade.pk %}">Baixar planilha (.xlsx)</a>
+  {% if perms.horarios.change_gradehorario and not grade.publicada %}
+    <form method="post" action="{% url 'horarios:publicar' grade.pk %}">{% csrf_token %}<button class="botao">Publicar</button></form>
+  {% endif %}
+  {% if perms.horarios.delete_gradehorario and not grade.publicada %}
+    <form method="post" action="{% url 'horarios:excluir' grade.pk %}" onsubmit="return confirm('Excluir este horário?')">{% csrf_token %}<button class="botao perigo">Excluir</button></form>
+  {% endif %}
+</div>
+<div class="painel">
+  <div class="cartao numero"><strong>{{ total_aulas }}</strong>aulas alocadas</div>
+  <div class="cartao numero {% if erros %}ruim{% endif %}"><strong>{{ erros|length }}</strong>violações de regras obrigatórias</div>
+  <div class="cartao numero"><strong>{{ total_avisos }}</strong>avisos (regras desejáveis)</div>
+  <div class="cartao numero"><strong>{{ grade.penalidade }}</strong>penalidade na geração <a class="ajuda-link" href="{% url 'core:ajuda' %}#penalidade" title="O que é penalidade?">?</a></div>
+</div>
+{% if conferencia_afrouxadas %}
+<div class="cartao cartao-sugestao">
+  <h2>Encontrado na busca ampliada</h2>
+  <p>As tentativas normais não chegaram a um horário completo. Este horário foi montado com a(s) premissa(s) abaixo
+    <strong>afrouxada(s)</strong> durante a montagem, e depois conferido.</p>
+  {% for rotulo, lugares in conferencia_afrouxadas %}
+    <h3>Premissa afrouxada: {{ rotulo }}</h3>
+    {% if lugares %}
+      <p><span class="selo aviso">{{ lugares|length }} ponto(s) de quebra</span></p>
+      <ul class="lista erro">{% for onde, url in lugares %}<li>{% if url %}<a class="item-problema" href="{{ url }}">{{ onde }}</a>{% else %}{{ onde }}{% endif %}</li>{% endfor %}</ul>
+    {% else %}
+      <p><span class="selo ok">Conferida agora: 0 pontos de quebra</span> nenhuma aula deste horário está em posição que a descumpra.</p>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% if grade.sugestao %}
+<div class="cartao cartao-sugestao">
+  <h2>Sugestão de horário: quebra {{ grade.quebras|length }} ponto(s) de premissa obrigatória</h2>
+  <p class="ajuda">Gerada porque nenhuma tentativa cumpriu todas as premissas. Abaixo, qual premissa foi quebrada e onde.</p>
+  {% for rotulo, lugares in quebras %}
+    <h3>{{ rotulo }} <span class="selo aviso">{{ lugares|length }}</span></h3>
+    <ul class="lista erro">{% for onde, url in lugares %}<li>{% if url %}<a class="item-problema" href="{{ url }}">{{ onde }}</a>{% else %}{{ onde }}{% endif %}</li>{% endfor %}</ul>
+  {% endfor %}
+  <div class="acoes"><a class="botao secundario" href="{% url 'horarios:sugestoes' grade.sugestao_lote %}">Comparar com as outras sugestões</a></div>
+</div>
+{% endif %}
+{% if premissas_desativadas %}
+<div class="msg msg-warning">Premissas desmarcadas na geração deste horário (também ignoradas nesta validação): {{ premissas_desativadas|join:"; " }}.</div>
+{% endif %}
+<div class="cartao">
+  <h2>Turmas</h2>
+  <p>{% for t in turmas %}<a class="selo" href="{% url 'relatorios:turma' grade.pk t.pk %}">{{ t }}</a> {% endfor %}</p>
+</div>
+{% if erros %}<div class="cartao"><h2>Regras obrigatórias violadas</h2><p class="ajuda">Clique em um item para abrir o horário com o problema destacado em vermelho.</p><ul class="lista erro">{% for v, url in erros %}<li>{% if url %}<a class="item-problema" href="{{ url }}" title="Abrir o horário com o problema destacado">{{ v.mensagem }}</a>{% else %}{{ v.mensagem }}{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+{% if total_avisos %}
+<div class="cartao cartao-aviso" id="avisos">
+  <h2>Avisos</h2>
+  <form method="get" action="#avisos" class="filtros-inline">
+    <label>Tipo de aviso
+      <select name="tipo_aviso" onchange="this.form.submit()">
+        <option value="">Todos ({{ total_avisos }})</option>
+        {% for codigo, rotulo, n in tipos_aviso %}<option value="{{ codigo }}"{% if codigo == tipo_aviso %} selected{% endif %}>{{ rotulo }} ({{ n }})</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button class="botao">Filtrar</button></noscript>
+  </form>
+  <p class="ajuda">Clique em um aviso para abrir o horário com o problema destacado em vermelho.</p>
+  <ul class="lista aviso">{% for v, url in avisos %}<li>{% if url %}<a class="item-problema" href="{{ url }}" title="Abrir o horário com o problema destacado">{{ v.mensagem }}</a>{% else %}{{ v.mensagem }}{% endif %}</li>{% empty %}<li>Nenhum aviso deste tipo.</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if grade.log_geracao %}<details class="cartao"><summary>Relatório da geração</summary><pre>{{ grade.log_geracao }}</pre></details>{% endif %}
+{% endblock %}

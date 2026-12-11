@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block titulo %}Importar planilhas{% endblock %}
+{% block conteudo %}
+<h1>Importar planilhas</h1>
+
+{% if relatorio %}
+<div class="cartao destaque">
+  <h2>{% if relatorio.aplicado %}Importação concluída{% else %}Prévia (nada foi gravado ainda){% endif %} – {{ relatorio.titulo }}</h2>
+  {% if relatorio.aba %}<p class="ajuda">Aba lida: {{ relatorio.aba }} · {{ relatorio.linhas_lidas }} linha(s).</p>{% endif %}
+  <div class="painel">
+    <div class="cartao numero"><strong>{% for k, v in relatorio.lista_criados %}{{ v }} {{ k }}<br>{% empty %}0{% endfor %}</strong>{% if relatorio.aplicado %}criados{% else %}serão criados{% endif %}</div>
+    <div class="cartao numero"><strong>{% for k, v in relatorio.lista_atualizados %}{{ v }} {{ k }}<br>{% empty %}0{% endfor %}</strong>{% if relatorio.aplicado %}atualizados{% else %}serão atualizados{% endif %}</div>
+    <div class="cartao numero {% if relatorio.erros %}ruim{% endif %}"><strong>{{ relatorio.erros|length }}</strong>erro(s) – linhas ignoradas</div>
+    <div class="cartao numero"><strong>{{ relatorio.avisos|length }}</strong>aviso(s)</div>
+  </div>
+  {% if relatorio.erros %}<h3>Erros</h3><ul class="lista erro">{% for m in relatorio.erros %}<li>{% if m.linha %}Linha {{ m.linha }}: {% endif %}{{ m.texto }}</li>{% endfor %}</ul>{% endif %}
+  {% if relatorio.avisos %}<details{% if not relatorio.erros %} open{% endif %}><summary>Avisos ({{ relatorio.avisos|length }})</summary><ul class="lista aviso">{% for m in relatorio.avisos %}<li>{% if m.linha %}Linha {{ m.linha }}: {% endif %}{{ m.texto }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if pendente %}
+    <form method="post">{% csrf_token %}
+      <p>{% if relatorio.erros %}As linhas com erro serão ignoradas; as demais serão gravadas.{% else %}Tudo certo para gravar.{% endif %}</p>
+      <button class="botao" name="confirmar" value="1">Confirmar importação</button>
+      <a class="botao secundario" href="{% url 'importacao:importar' %}">Cancelar</a>
+    </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="colunas">
+  <div>
+  <div class="cartao{% if not relatorio %} destaque{% endif %}">
+    <h2>Enviar planilha</h2>
+    <p class="ajuda">Primeiro o sistema mostra uma prévia, só depois de confirmar os dados são gravados.</p>
+    <form method="post" enctype="multipart/form-data" class="form-envio">{% csrf_token %}
+      {{ form.as_div }}
+      <div class="form-envio-acoes"><button class="botao">Ver prévia</button></div>
+    </form>
+    <script>
+      // "Períodos dos cursos de graduação" só faz sentido na planilha de cursos.
+      (function () {
+        var tipo = document.getElementById("id_tipo");
+        var campo = document.getElementById("id_periodos_graduacao");
+        if (!tipo || !campo) return;
+        var bloco = campo.closest("div");
+        function atualizar() { bloco.hidden = tipo.value !== "cursos"; }
+        tipo.addEventListener("change", atualizar);
+        atualizar();
+      })();
+    </script>
+  </div>
+  <div class="cartao">
+    <h2>Últimas importações</h2>
+    <p class="ajuda">Somente para consulta: a última vez que cada planilha foi importada.</p>
+    <table class="tabela ultimas-importacoes">
+      <thead><tr><th>Planilha</th><th>Arquivo</th><th>Importada em</th></tr></thead>
+      <tbody>
+      {% for item in ultimas_importacoes %}
+        <tr{% if not item.registro %} class="nunca"{% endif %}>
+          <td>{{ item.titulo }}</td>
+          {% if item.registro %}
+            <td>{{ item.registro.nome_arquivo }}{% if item.registro.semestre %} <span class="selo">{{ item.registro.semestre }}</span>{% endif %}</td>
+            <td>{{ item.registro.realizada_em|date:"d/m/Y \à\s H:i" }}{% if item.registro.usuario %}<br><span class="ajuda">por {{ item.registro.usuario.get_full_name|default:item.registro.usuario.username }}</span>{% endif %}</td>
+          {% else %}
+            <td colspan="2">Ainda não importada</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  </div>
+  <div class="cartao">
+    <h2>Ordem recomendada</h2>
+    <ol>
+    {% for imp in importadores %}
+      <li><strong>{{ imp.titulo }}</strong><br><span class="ajuda">{{ imp.descricao }}<br>Colunas:
+        {% for nome, obrigatoria in imp.colunas %}{% if obrigatoria %}<strong>{{ nome }}</strong>{% else %}{{ nome }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+        (em negrito = obrigatórias)</span></li>
+    {% endfor %}
+    </ol>
+  </div>
+</div>
+{% endblock %}

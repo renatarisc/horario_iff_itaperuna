@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load static %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<div class="cartao estreito entrada">
+  <img class="entrada-logo" src="{% static 'img/teacher-clock-logo.png' %}" alt="" width="96" height="96">
+  <h1>Teacher Clock</h1>
+  <p class="entrada-sub">Horários escolares</p>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="msg msg-error">Usuário ou senha inválidos.</div>{% endif %}
+    <label>Usuário {{ form.username }}</label>
+    <label>Senha {{ form.password }}</label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="botao">Entrar</button>
+  </form>
+</div>
+{% endblock %}

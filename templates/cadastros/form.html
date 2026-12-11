@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}{% if obj %}Editar{% else %}Incluir{% endif %} {{ cad.nome }}{% endblock %}
+{% block ajuda %}cadastros{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'cadastros:lista' cad.slug %}"><span class="seta" aria-hidden="true">←</span>{{ cad.titulo }}</a></div>
+<h1>{% if obj %}Editar {{ cad.nome }} <small>{{ obj }}</small>{% else %}Incluir {{ cad.nome }}{% endif %}</h1>
+<div class="cartao destaque formulario">
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="lista erro">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for campo in form %}
+      <div class="campo{% if campo.errors %} com-erro{% endif %}">
+        {{ campo.label_tag }}
+        {{ campo }}
+        {% if campo.help_text %}<div class="helptext">{{ campo.help_text|safe }}</div>{% endif %}
+        {{ campo.errors }}
+      </div>
+    {% endfor %}
+    <div class="acoes">
+      <button class="botao">Salvar</button>
+      {% if not obj %}<button class="botao secundario" name="salvar_e_novo" value="1">Salvar e incluir outro</button>{% endif %}
+      <a class="botao secundario" href="{% url 'cadastros:lista' cad.slug %}">Cancelar</a>
+      {% if obj and cad.slug == "professores" %}<a class="botao secundario" href="{% url 'cadastros:atividades_professor' obj.pk %}">Atividades de ensino</a> <a class="botao secundario" href="{% url 'cadastros:preferencias' obj.pk %}">Preferências de turno</a>{% endif %}
+      {% if obj and cad.slug == "matrizes" %}<a class="botao secundario" href="{% url 'cadastros:matriz_detalhe' obj.pk %}">Ver matriz</a>{% endif %}
+    </div>
+  </form>
+</div>
+{% if cad.slug == "atribuicoes" %}
+<script>
+// Disciplinas possíveis para a turma escolhida: mesmo curso e ano/período, ainda não atribuídas à turma.
+(function () {
+  const turma = document.querySelector("[data-filtra-disciplinas]");
+  const disc = document.getElementById("id_disciplina");
+  if (!turma || !disc) return;
+  const opcoes = [...disc.options].filter(o => o.value);
+  const vazia = disc.querySelector("option[value='']") || new Option("", "");
+  function filtrar() {
+    const t = turma.selectedOptions[0];
+    const chave = t && t.value ? t.dataset.chave : null;
+    let visiveis = 0, doCurso = 0;
+    opcoes.forEach(o => {
+      const mesmaEtapa = chave && o.dataset.chave === chave;
+      if (mesmaEtapa) doCurso++;
+      const ok = mesmaEtapa && !(o.dataset.turmas || "").split(" ").includes(t.value);
+      o.hidden = o.disabled = !ok;
+      if (ok) visiveis++;
+      else if (o.selected) disc.value = "";
+    });
+    disc.disabled = !chave;
+    vazia.textContent = !chave ? "— escolha a turma primeiro —"
+      : visiveis ? "— escolha a disciplina (" + visiveis + ") —"
+      : doCurso ? "— todas as disciplinas desta turma já foram atribuídas —"
+      : "— nenhuma disciplina cadastrada para o curso e ano/período da turma —";
+  }
+  turma.addEventListener("change", filtrar);
+  disc.closest("form").addEventListener("submit", () => { disc.disabled = false; });
+  filtrar();
+})();
+</script>
+{% endif %}
+{% endblock %}

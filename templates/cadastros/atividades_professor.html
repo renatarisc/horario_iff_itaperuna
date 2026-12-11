@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titulo %}Atividades de ensino – {{ professor }}{% endblock %}
+{% block ajuda %}atividades{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'cadastros:lista' 'professores' %}"><span class="seta" aria-hidden="true">←</span>Professores</a></div>
+<h1>Atividades de ensino – {{ professor }} <small>{{ semestre }}</small></h1>
+<div class="cartao">
+  <p class="ajuda">Representação no NDE e orientações (TCC de graduação, pós-graduação e técnico; estágio).
+    Nas orientações, informe os nomes dos alunos orientados (um por linha).
+    Cada atividade vale <strong>1 h/a</strong>; cadastre quantas houver, mas na carga do docente contam no máximo <strong>{{ maximo }} h/a</strong>.</p>
+  <form method="post">{% csrf_token %}
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<ul class="lista erro">{% for e in formset.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <table class="tabela compacta" id="tabela-atividades">
+      <thead><tr><th>Atividade</th><th>Detalhes</th><th></th></tr></thead>
+      <tbody>
+      {% for f in formset %}
+        {% if f.instance.pk or not formset.is_bound or f.has_changed %}
+        {% with salva=f.instance.pk editando=f.errors %}
+        <tr{% if salva %} class="atividade-salva{% if editando %} editando{% endif %}"{% endif %}>
+          <td>{% for h in f.hidden_fields %}{{ h }}{% endfor %}{% if salva %}<span class="oculto">{{ f.DELETE }}</span><span class="ver">{{ f.instance.get_tipo_display }}</span>{% endif %}
+            <span class="editar">{{ f.tipo }}{{ f.tipo.errors }}{{ f.non_field_errors }}</span></td>
+          <td>{% if salva %}<span class="ver">{{ f.instance.detalhamento|linebreaksbr|default:"–" }}</span>{% endif %}
+            <span class="editar">{{ f.detalhamento }}{{ f.detalhamento.errors }}</span></td>
+          <td class="acoes-linha nao-imprimir">{% if salva %}
+            <button type="button" class="botao secundario pequeno ver" data-editar-linha>Editar</button>
+            <button type="button" class="botao secundario pequeno perigo" data-excluir-linha="{{ f.instance.get_tipo_display }}">Excluir</button>
+          {% else %}<button type="button" class="botao secundario pequeno" data-remover-linha>Remover linha</button>{% endif %}</td>
+        </tr>
+        {% endwith %}
+        {% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+    <template id="modelo-atividade">
+      <tr>{% for h in formset.empty_form.hidden_fields %}{{ h }}{% endfor %}
+        <td>{{ formset.empty_form.tipo }}</td><td>{{ formset.empty_form.detalhamento }}</td>
+        <td><button type="button" class="botao secundario pequeno" data-remover-linha>Remover linha</button></td></tr>
+    </template>
+    <div class="acoes">
+      <button type="button" class="botao secundario" id="adicionar-atividade">+ Adicionar atividade</button>
+      <button class="botao">Salvar</button>
+    </div>
+  </form>
+  <script>
+    (function () {
+      const total = document.getElementById("id_form-TOTAL_FORMS");
+      const corpo = document.querySelector("#tabela-atividades tbody");
+      const modelo = document.getElementById("modelo-atividade");
+      document.getElementById("adicionar-atividade").addEventListener("click", function () {
+        const n = parseInt(total.value, 10);
+        corpo.insertAdjacentHTML("beforeend", modelo.innerHTML.replace(/__prefix__/g, n));
+        total.value = n + 1;
+        corpo.lastElementChild.querySelector("select").focus();
+      });
+      // Linha nova removida antes de salvar: some da tela; o formulário vazio é ignorado ao salvar.
+      corpo.addEventListener("click", function (e) {
+        const remover = e.target.closest("[data-remover-linha]");
+        if (remover) remover.closest("tr").remove();
+        const editar = e.target.closest("[data-editar-linha]");
+        if (editar) editar.closest("tr").classList.add("editando");
+        // Excluir: marca a atividade salva para exclusão e salva o formulário.
+        const excluir = e.target.closest("[data-excluir-linha]");
+        if (excluir && confirm("Excluir a atividade “" + excluir.dataset.excluirLinha + "”?")) {
+          excluir.closest("tr").querySelector("input[name$='-DELETE']").checked = true;
+          excluir.closest("form").submit();
+        }
+      });
+    })();
+  </script>
+</div>
+{% endblock %}

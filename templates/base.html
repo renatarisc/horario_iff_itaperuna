@@ -1,0 +1,76 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Horários{% endblock %} · Teacher Clock</title>
+  <meta name="theme-color" content="#28372C">
+  <link rel="icon" type="image/png" href="{% static 'img/teacher-clock-favicon.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/teacher-clock-apple-touch-icon.png' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=teacher-clock-64">
+</head>
+<body>
+{% if user.is_authenticated %}
+<header class="topo nao-imprimir">
+  <a class="marca" href="{% url 'core:inicio' %}">
+    <img src="{% static 'img/teacher-clock-logo.png' %}" alt="" width="40" height="40">
+    <span><strong>Teacher Clock</strong></span>
+  </a>
+  <nav>
+    <a href="{% url 'relatorios:indice' %}"{% if menu_ativo == "relatorios" %} class="ativo" aria-current="page"{% endif %}>Relatórios</a>
+    {% if perms.horarios.view_gradehorario and eh_diretor %}<a href="{% url 'horarios:lista' %}"{% if menu_ativo == "grades" %} class="ativo" aria-current="page"{% endif %}>Horários</a>{% endif %}
+    {% if perms.horarios.add_gradehorario %}<a href="{% url 'horarios:manual_lista' %}"{% if menu_ativo == "manual" %} class="ativo" aria-current="page"{% endif %}>Horário manual</a>{% endif %}
+    {% if perms.horarios.add_gradehorario %}<a href="{% url 'horarios:gerar' %}"{% if menu_ativo == "gerar" %} class="ativo" aria-current="page"{% endif %}>Gerar horário</a>{% endif %}
+    {% if user.professor %}<a href="{% url 'cadastros:minhas_preferencias' %}"{% if menu_ativo == "preferencias" %} class="ativo" aria-current="page"{% endif %}>Minhas preferências</a>{% endif %}
+    {% if eh_diretor %}<a href="{% url 'importacao:importar' %}"{% if menu_ativo == "importar" %} class="ativo" aria-current="page"{% endif %}>Importar planilhas</a>{% endif %}
+    {% if perms.cadastros.view_curso %}<a href="{% url 'cadastros:indice' %}"{% if menu_ativo == "cadastros" %} class="ativo" aria-current="page"{% endif %}>Cadastros</a>{% endif %}
+    {% if user.is_superuser %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+  </nav>
+  <div class="usuario">
+    <a class="botao-topo" href="{% url 'core:ajuda' %}#{% block ajuda %}fluxo{% endblock %}" title="Ajuda sobre esta tela">? Ajuda</a>
+    {% if semestre_atual %}
+      {% if semestres_para_trocar %}
+      <details class="seletor-semestre">
+        <summary class="selo" title="Trocar o semestre ativo">{{ semestre_atual }} <span aria-hidden="true">▾</span></summary>
+        <div class="seletor-semestre-menu">
+          <p class="seletor-semestre-titulo">Semestre ativo</p>
+          {% for s in semestres_para_trocar %}
+            <form method="post" action="{% url 'core:trocar_semestre' s.pk %}">{% csrf_token %}
+              <input type="hidden" name="proximo" value="{{ request.get_full_path }}">
+              <button class="seletor-semestre-opcao{% if s.pk == semestre_atual.pk %} atual{% endif %}"{% if s.pk == semestre_atual.pk %} disabled{% endif %}>
+                {{ s }}{% if s.pk == semestre_atual.pk %} <span aria-hidden="true">✓</span>{% endif %}
+              </button>
+            </form>
+          {% endfor %}
+          <a class="seletor-semestre-novo" href="{% url 'cadastros:novo' 'semestres' %}">+ Novo semestre</a>
+        </div>
+      </details>
+      {% else %}<span class="selo">{{ semestre_atual }}</span>{% endif %}
+    {% endif %}
+    <a href="{% url 'contas:trocar_senha' %}">{{ user.get_full_name|default:user.username }}</a>
+    <form method="post" action="{% url 'contas:logout' %}">{% csrf_token %}<button class="botao-topo">Sair</button></form>
+  </div>
+</header>
+{% endif %}
+<main>
+  {% for m in messages %}<div class="msg msg-{{ m.tags }}" role="status"><span>{{ m }}</span><button type="button" class="msg-fechar" aria-label="Fechar aviso" title="Fechar">×</button></div>{% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+<script>
+  // Avisos: o × fecha; os de sucesso somem sozinhos depois de alguns segundos.
+  function fecharAviso(el) { el.classList.add("saindo"); setTimeout(function () { el.remove(); }, 300); }
+  document.querySelectorAll(".msg").forEach(function (el) {
+    var x = el.querySelector(".msg-fechar");
+    if (x) x.addEventListener("click", function () { fecharAviso(el); });
+    if (el.classList.contains("msg-success")) setTimeout(function () { fecharAviso(el); }, 6000);
+  });
+  // Fecha o seletor de semestre ao clicar fora dele ou apertar Esc.
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll(".seletor-semestre[open]").forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") document.querySelectorAll(".seletor-semestre[open]").forEach(function (d) { d.open = false; });
+  });
+</script>
+</body>
+</html>

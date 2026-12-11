@@ -1,0 +1,12 @@
+from django.urls import path
+from django.views.generic import TemplateView
+
+from . import views
+
+app_name = "core"
+
+urlpatterns = [
+    path("", views.InicioView.as_view(), name="inicio"),
+    path("semestre/<int:pk>/ativar/", views.TrocarSemestreView.as_view(), name="trocar_semestre"),
+    path("ajuda/", TemplateView.as_view(template_name="core/ajuda.html"), name="ajuda"),
+]

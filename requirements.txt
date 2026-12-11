@@ -1,0 +1,8 @@
+Django>=5.2,<5.3
+python-decouple==3.8
+django-axes>=8.3,<9
+openpyxl>=3.1,<4
+defusedxml>=0.7  # leitura segura de XML (usado automaticamente pelo openpyxl)
+# produção:
+# psycopg[binary]>=3.2
+# gunicorn

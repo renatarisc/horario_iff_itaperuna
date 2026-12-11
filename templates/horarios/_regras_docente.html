@@ -1,0 +1,47 @@
+{# Regras excepcionais por docente, dentro da premissa que as habilita (incluída em gerar.html). #}
+<div class="premissa-painel">
+  {% if perms.horarios.add_regraexcecao or regras_docentes %}
+  <div class="premissa-painel-topo">
+    {% if perms.horarios.add_regraexcecao %}<button type="button" class="botao secundario pequeno" data-abre="painel-regra" aria-expanded="{% if regra_form.errors %}true{% else %}false{% endif %}" aria-controls="painel-regra">+ Incluir regra</button>{% endif %}
+    {% if regras_docentes %}<button type="button" class="botao secundario pequeno" data-expande="tabela-regras-docentes" aria-expanded="false" aria-controls="tabela-regras-docentes"><span class="seta-expandir" aria-hidden="true">▸</span> Ver regras cadastradas ({{ regras_docentes|length }})</button>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if perms.horarios.add_regraexcecao %}
+  <div class="formulario painel-regra" id="painel-regra" data-recolhivel{% if not regra_form.errors %} hidden{% endif %}>
+    <div class="painel-regra-campos">
+      <div class="campo">{{ regra_form.professor.label_tag }} {{ regra_form.professor }}{{ regra_form.professor.errors }}</div>
+      <div class="campo">{{ regra_form.dia.label_tag }} {{ regra_form.dia }}</div>
+      <div class="campo">{{ regra_form.descricao.label_tag }} {{ regra_form.descricao }}<div class="helptext">Opcional; se vazio, é montado automaticamente.</div></div>
+    </div>
+    <fieldset class="campo horarios-turnos">
+      <legend>{{ regra_form.horarios.label }} <span class="helptext">{{ regra_form.horarios.help_text }}</span></legend>
+      <div class="horarios-turnos-colunas">
+        {% for turno, opcoes in horarios_por_turno %}
+        <div><h4>{{ turno }}</h4>
+          {% for o in opcoes %}<label class="chip-horario">{{ o.tag }} {{ o.choice_label }}</label>{% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="acoes">
+      <button class="botao" form="form-regra-docente">Salvar regra</button>
+      <button type="button" class="botao secundario" data-fecha="painel-regra">Cancelar</button>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if regras_docentes %}
+  <table class="tabela compacta" id="tabela-regras-docentes" data-recolhivel hidden>
+    <thead><tr><th>Docente</th><th>Dia</th><th>Horários bloqueados</th><th>Motivo</th><th></th></tr></thead>
+    <tbody>
+    {% for r in regras_docentes %}
+      <tr><td>{{ r.professor }}</td><td>{{ r.get_dia_display|default:"Todos" }}</td>
+        <td>{% for h in r.horarios.all %}<span class="selo">{{ h.chave }} {{ h.inicio|time:"H:i" }}</span> {% empty %}Dia todo{% endfor %}</td>
+        <td>{{ r.descricao }}{% if not r.ativa %} <em>(inativa)</em>{% endif %}</td>
+        <td class="acoes-linha">{% if perms.horarios.delete_regraexcecao %}<button class="botao secundario pequeno perigo" form="form-excluir-regra" formaction="{% url 'horarios:regra_docente_excluir' r.pk %}" data-confirmar="Excluir a regra de {{ r.professor }}?">Excluir</button>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>

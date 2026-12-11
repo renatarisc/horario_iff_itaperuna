@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Início{% endblock %}
+{% block conteudo %}
+<h1>Início</h1>
+{% if not semestre %}
+  <div class="cartao destaque"><p>Nenhum semestre letivo cadastrado. {% if perms.cadastros.add_semestreletivo %}<a class="botao destaque" href="{% url 'cadastros:novo' 'semestres' %}">Cadastrar semestre</a>{% endif %}</p></div>
+{% else %}
+  <div class="painel">
+    <div class="cartao numero"><strong>{{ totais.turmas }}</strong>turmas em {{ semestre }}</div>
+    <div class="cartao numero"><strong>{{ totais.atribuicoes }}</strong>disciplinas atribuídas</div>
+    <div class="cartao numero"><strong>{{ totais.professores }}</strong>professores ativos</div>
+  </div>
+  <div class="cartao">
+    <h2>Horário vigente</h2>
+    {% if grade_vigente %}
+      <p>{{ grade_vigente }}</p>
+      <a class="botao" href="{% url 'relatorios:indice' %}?grade={{ grade_vigente.pk }}">Ver relatórios</a>
+      {% if professor %}<a class="botao secundario" href="{% url 'relatorios:professor' grade_vigente.pk professor.pk %}">Meu horário</a>{% endif %}
+    {% else %}
+      <p>Ainda não há horário gerado para este semestre.</p>
+    {% endif %}
+    {% if perms.horarios.add_gradehorario %}<a class="botao" href="{% url 'horarios:gerar' %}">Gerar horário</a>{% endif %}
+  </div>
+  {% if professor %}
+  <div class="cartao"><h2>Preferências de turno</h2><p>Informe os turnos em que pode lecionar em {{ semestre }}.</p>
+    <a class="botao" href="{% url 'cadastros:minhas_preferencias' %}">Preencher preferências</a></div>
+  {% endif %}
+{% endif %}
+{% endblock %}

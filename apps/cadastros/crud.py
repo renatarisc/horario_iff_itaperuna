@@ -1,0 +1,336 @@
+"""Cadastros mantidos dentro do próprio sistema (sem o painel administrativo do Django).
+
+Cada `Cadastro` descreve um modelo: campos do formulário, colunas da listagem,
+busca e filtros. As views genéricas em `views/crud.py` usam este registro e as
+permissões do Django (`app.view_modelo`, `app.add_modelo`...).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Callable
+
+from django import forms
+from django.contrib.auth.models import Group
+
+from apps.contas.models import Usuario
+from apps.horarios.models import AtividadeLaboratorio, HorarioAula, RegraExcecao
+
+from .models import (
+    AreaConhecimento, AtividadeEnsino, Atribuicao, Curso, Disciplina, Laboratorio, MatrizCurricular, PerfilRAD,
+    PreferenciaTurno, Professor, SemestreLetivo, Turma,
+)
+
+
+@dataclass
+class Cadastro:
+    slug: str
+    model: type
+    grupo: str
+    campos: list[str] | None = None
+    colunas: list[tuple[str, str | Callable]] = field(default_factory=list)
+    busca: list[str] = field(default_factory=list)
+    filtros: list[str] = field(default_factory=list)
+    form_class: type | None = None
+    descricao: str = ""
+    select_related: list[str] = field(default_factory=list)
+    acoes_linha: list[tuple[str, str]] = field(default_factory=list)  # (rótulo, nome da url com pk)
+    detalhe_url: str | None = None  # url (com pk) usada no lugar de "editar" ao clicar no item
+    # Filtro que liga o registro ao semestre (ex.: "semestre", "turma__semestre"). Quando definido,
+    # a lista abre mostrando só o semestre ativo; o filtro permite ver outro semestre ou todos.
+    por_semestre: str | None = None
+
+    @property
+    def meta(self):
+        return self.model._meta
+
+    @property
+    def titulo(self):
+        nome = str(self.meta.verbose_name_plural)
+        return nome[:1].upper() + nome[1:]
+
+    @property
+    def nome(self):
+        return self.meta.verbose_name
+
+    def perm(self, acao):
+        return f"{self.meta.app_label}.{acao}_{self.meta.model_name}"
+
+    def get_form_class(self):
+        if self.form_class:
+            return self.form_class
+        widgets = {}
+        for f in self.meta.many_to_many:
+            if self.campos is None or f.name in self.campos:
+                widgets[f.name] = forms.CheckboxSelectMultiple
+        return forms.modelform_factory(self.model, fields=self.campos or "__all__", widgets=widgets)
+
+
+# ---------------------------------------------------------------- formulários específicos
+class SemestreForm(forms.ModelForm):
+    class Meta:
+        model = SemestreLetivo
+        fields = ["ano", "semestre", "ativo"]
+        help_texts = {"ativo": "Ao marcar, os demais semestres deixam de ser o ativo."}
+
+    def validate_unique(self):
+        exclusoes = self._get_validation_exclusions() | {"ativo"}
+        try:
+            self.instance.validate_unique(exclude=exclusoes)
+            self.instance.validate_constraints(exclude=exclusoes)
+        except forms.ValidationError as e:
+            self._update_errors(e)
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        if commit:
+            if obj.ativo:
+                SemestreLetivo.objects.exclude(pk=obj.pk).filter(ativo=True).update(ativo=False)
+            obj.save()
+        return obj
+
+
+class UsuarioForm(forms.ModelForm):
+    senha = forms.CharField(
+        label="Senha", required=False, widget=forms.PasswordInput(render_value=False),
+        help_text="Obrigatória ao criar. Ao editar, deixe vazio para manter a senha atual (mínimo 10 caracteres).",
+    )
+
+    class Meta:
+        model = Usuario
+        fields = ["username", "first_name", "last_name", "email", "groups", "is_active"]
+        widgets = {"groups": forms.CheckboxSelectMultiple}
+        labels = {"groups": "Grupos de acesso", "is_active": "Ativo"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["groups"].queryset = Group.objects.order_by("name")
+
+    def clean_senha(self):
+        senha = self.cleaned_data.get("senha")
+        if not self.instance.pk and not senha:
+            raise forms.ValidationError("Informe a senha do novo usuário.")
+        if senha:
+            from django.contrib.auth.password_validation import validate_password
+            validate_password(senha, self.instance)
+        return senha
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if self.cleaned_data.get("senha"):
+            user.set_password(self.cleaned_data["senha"])
+        if commit:
+            user.save()
+            self.save_m2m()
+        return user
+
+
+class AtividadeLaboratorioForm(forms.ModelForm):
+    class Meta:
+        model = AtividadeLaboratorio
+        fields = ["semestre", "laboratorio", "descricao", "responsavel", "responsavel_externo", "dia", "horarios",
+                  "observacoes"]
+        widgets = {"horarios": forms.CheckboxSelectMultiple}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            self.fields["semestre"].initial = SemestreLetivo.atual()
+        self.fields["responsavel"].queryset = Professor.objects.filter(ativo=True)
+
+    def clean(self):
+        dados = super().clean()
+        horarios = dados.get("horarios")
+        if horarios and dados.get("laboratorio") and dados.get("dia") is not None and dados.get("semestre"):
+            self.instance.laboratorio = dados["laboratorio"]
+            self.instance.dia = dados["dia"]
+            self.instance.semestre = dados["semestre"]
+            try:
+                self.instance.validar_horarios(horarios)
+            except forms.ValidationError as e:
+                self.add_error("horarios", e)
+        return dados
+
+
+class _SelectTurma(forms.Select):
+    """Cada turma leva curso e ano/período, usados para filtrar as disciplinas na tela."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        opcao = super().create_option(name, value, label, selected, index, subindex, attrs)
+        turma = getattr(value, "instance", None)
+        if turma is not None:
+            opcao["attrs"]["data-chave"] = f"{turma.curso_id}-{turma.etapa}"
+        return opcao
+
+
+class _SelectDisciplina(forms.Select):
+    """Cada disciplina leva o curso e ano/período, e as turmas que já a têm atribuída."""
+
+    atribuidas: dict[int, list[int]] = {}
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        opcao = super().create_option(name, value, label, selected, index, subindex, attrs)
+        d = getattr(value, "instance", None)
+        if d is not None:
+            opcao["attrs"]["data-chave"] = f"{d.curso_id}-{d.etapa}"
+            opcao["attrs"]["data-turmas"] = " ".join(str(t) for t in self.atribuidas.get(d.pk, []))
+        return opcao
+
+
+class AtribuicaoForm(forms.ModelForm):
+    """Ao escolher a turma, a lista de disciplinas mostra só as do curso e ano/período da turma
+    que ainda não foram atribuídas a ela."""
+
+    class Meta:
+        model = Atribuicao
+        fields = ["turma", "disciplina", "professor", "laboratorio", "aulas_laboratorio"]
+        widgets = {"turma": _SelectTurma, "disciplina": _SelectDisciplina}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["turma"].queryset = Turma.objects.select_related("curso", "semestre")
+        self.fields["disciplina"].queryset = Disciplina.objects.select_related("curso")
+        self.fields["disciplina"].help_text = "Só aparecem as disciplinas do curso e ano/período da turma escolhida."
+        atribuidas = {}
+        for turma_id, disc_id in Atribuicao.objects.exclude(pk=self.instance.pk).values_list("turma_id", "disciplina_id"):
+            atribuidas.setdefault(disc_id, []).append(turma_id)
+        self.fields["disciplina"].widget.atribuidas = atribuidas
+        # O filtro é feito na tela (todas as opções vão para a página); a validação do modelo
+        # recusa disciplina de outro curso ou ano/período.
+        self.fields["turma"].widget.attrs["data-filtra-disciplinas"] = "1"
+
+
+class AtividadeEnsinoForm(forms.ModelForm):
+    class Meta:
+        model = AtividadeEnsino
+        fields = ["professor", "semestre", "tipo", "detalhamento"]
+        widgets = {"detalhamento": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            self.fields["semestre"].initial = SemestreLetivo.atual()
+
+
+class MatrizForm(forms.ModelForm):
+    class Meta:
+        model = MatrizCurricular
+        fields = ["curso", "ano", "forma_oferta", "regime", "quantidade_series", "minutos_hora_aula",
+                  "semanas_letivas", "horas_estagio", "horas_atividades_complementares", "observacoes"]
+        widgets = {"observacoes": forms.Textarea(attrs={"rows": 2})}
+
+
+def _sim(v):
+    return "Sim" if v else "Não"
+
+
+CADASTROS = [
+    # ---- Organização
+    Cadastro("semestres", SemestreLetivo, "Organização", form_class=SemestreForm,
+             colunas=[("Semestre", "__str__"), ("Ativo", lambda o: _sim(o.ativo))]),
+    Cadastro("cursos", Curso, "Organização",
+             campos=["nome", "sigla", "prefixo_turma", "nivel", "turno", "tipo_etapa", "quantidade_etapas", "ativo"],
+             colunas=[("Sigla", "sigla"), ("Nome", "nome"), ("Prefixo das turmas", "prefixo_turma"),
+                      ("Nível", "nivel"), ("Turno", "turno"), ("Regime", "tipo_etapa"),
+                      ("Anos/períodos", "quantidade_etapas"), ("Ativo", lambda o: _sim(o.ativo))],
+             busca=["nome", "sigla"], filtros=["nivel", "turno", "tipo_etapa", "ativo"]),
+    Cadastro("turmas", Turma, "Organização",
+             campos=["semestre", "curso", "etapa", "identificador", "codigo", "almoco"],
+             colunas=[("Turma", "__str__"), ("Semestre", "semestre"), ("Curso", "curso"), ("Ano/período", "etapa"),
+                      ("Almoço", "almoco")],
+             busca=["codigo", "curso__sigla", "curso__nome"], filtros=["semestre", "curso"],
+             select_related=["curso", "semestre"], por_semestre="semestre"),
+    Cadastro("areas", AreaConhecimento, "Organização", campos=["nome"],
+             colunas=[("Nome", "nome")], busca=["nome"]),
+    # ---- Matrizes
+    Cadastro("matrizes", MatrizCurricular, "Matrizes curriculares", form_class=MatrizForm,
+             colunas=[("Curso", "curso"), ("Ano", "ano"), ("Forma de oferta", "forma_oferta"), ("Regime", "regime"),
+                      ("Séries/períodos", "quantidade_series"), ("Hora/aula (min)", "minutos_hora_aula")],
+             busca=["curso__nome", "curso__sigla"], filtros=["curso", "forma_oferta", "regime"],
+             select_related=["curso"], detalhe_url="cadastros:matriz_detalhe",
+             descricao="Componentes curriculares por série, núcleos e totais de carga horária."),
+    Cadastro("disciplinas", Disciplina, "Matrizes curriculares",
+             campos=["curso", "matriz", "etapa", "nome", "sigla", "nucleo", "aulas_semanais", "area", "laboratorio",
+                     "aulas_laboratorio"],
+             colunas=[("Disciplina", "nome"), ("Sigla", "sigla"), ("Curso", lambda o: o.curso.sigla),
+                      ("Matriz", "matriz"), ("Ano/período", "etapa"), ("Núcleo", "nucleo"), ("h/a semanais", "aulas_semanais"),
+                      ("Área", "area"), ("Laboratório", lambda o: o.laboratorio.sigla if o.laboratorio else "")],
+             busca=["nome", "sigla", "curso__sigla", "curso__nome"],
+             filtros=["curso", "matriz", "etapa", "nucleo", "area"],
+             select_related=["curso", "area", "laboratorio"],
+             descricao="Componentes curriculares (disciplinas) das matrizes."),
+    # ---- Docentes
+    Cadastro("professores", Professor, "Docentes",
+             campos=["nome", "siape", "email", "usuario", "areas", "perfil", "servidor_estudante", "reducao_carga",
+                     "aceita_ter_qua_qui", "observacoes", "ativo"],
+             colunas=[("Nome", "nome"), ("SIAPE", "siape"), ("Perfil RAD", "perfil"),
+                      ("Áreas", lambda o: ", ".join(a.nome for a in o.areas.all())),
+                      ("Carga no semestre ativo (h/a)", lambda o: o.carga_total(SemestreLetivo.atual())),
+                      ("Ativo", lambda o: _sim(o.ativo))],
+             busca=["nome", "siape", "email"], filtros=["perfil", "areas", "ativo"],
+             select_related=["perfil"],
+             acoes_linha=[("atividades de ensino", "cadastros:atividades_professor"),
+                          ("preferências", "cadastros:preferencias")]),
+    Cadastro("atividades-ensino", AtividadeEnsino, "Docentes", form_class=AtividadeEnsinoForm,
+             colunas=[("Docente", "professor"), ("Semestre", "semestre"), ("Atividade", "tipo"), ("h/a", "horas"),
+                      ("Alunos/detalhes", lambda o: "; ".join(o.alunos))],
+             busca=["professor__nome", "detalhamento"], filtros=["semestre", "tipo"],
+             select_related=["professor", "semestre"], por_semestre="semestre",
+             descricao="NDE e orientações (TCC, estágio). Somadas, no máximo 4 h/a por docente."),
+    Cadastro("perfis-rad", PerfilRAD, "Docentes", campos=["nome", "categoria", "min_aulas", "max_aulas", "apelidos"],
+             colunas=[("Nome", "nome"), ("Ocupação", "categoria"), ("Mínimo (h/a)", "min_aulas"),
+                      ("Máximo (h/a)", "max_aulas"), ("Apelidos", "apelidos")],
+             busca=["nome", "apelidos"], filtros=["categoria"]),
+    Cadastro("atribuicoes", Atribuicao, "Docentes", form_class=AtribuicaoForm,
+             colunas=[("Turma", "turma"), ("Semestre", lambda o: o.turma.semestre),
+                      ("Disciplina", lambda o: o.disciplina.nome),
+                      ("h/a", lambda o: o.disciplina.aulas_semanais),
+                      ("Docente", lambda o: o.professor or "— sem docente —"),
+                      ("Laboratório", lambda o: o.laboratorio_efetivo.sigla if o.laboratorio_efetivo else "")],
+             busca=["disciplina__nome", "professor__nome", "turma__codigo"],
+             filtros=["turma__semestre", "turma__curso", "professor"],
+             select_related=["turma__curso", "turma__semestre", "disciplina__laboratorio", "professor", "laboratorio"],
+             por_semestre="turma__semestre",
+             descricao="Alocação: qual docente ministra cada disciplina em cada turma e em qual laboratório."),
+    Cadastro("preferencias-turno", PreferenciaTurno, "Docentes",
+             campos=["professor", "semestre", "dia", "turno"],
+             colunas=[("Docente", "professor"), ("Semestre", "semestre"), ("Dia", "dia"), ("Turno", "turno")],
+             busca=["professor__nome"], filtros=["semestre", "dia", "turno"],
+             select_related=["professor", "semestre"], por_semestre="semestre",
+             descricao="Para marcar vários turnos de uma vez, use o link 'preferências' na lista de professores."),
+    # ---- Laboratórios
+    Cadastro("laboratorios", Laboratorio, "Laboratórios",
+             campos=["sigla", "nome", "bloco", "capacidade", "area_prioritaria", "cursos", "observacoes"],
+             colunas=[("Sigla", "sigla"), ("Nome", "nome"), ("Bloco", "bloco"), ("Capacidade", "capacidade"),
+                      ("Área prioritária", "area_prioritaria")],
+             busca=["sigla", "nome"], filtros=["area_prioritaria", "bloco"]),
+    Cadastro("atividades-laboratorio", AtividadeLaboratorio, "Laboratórios", form_class=AtividadeLaboratorioForm,
+             colunas=[("Atividade", "descricao"), ("Laboratório", lambda o: o.laboratorio.sigla),
+                      ("Responsável", "nome_responsavel"), ("Dia", "dia"),
+                      ("Horários", lambda o: ", ".join(h.chave for h in o.horarios.all())), ("Semestre", "semestre")],
+             busca=["descricao", "laboratorio__sigla", "responsavel__nome", "responsavel_externo"],
+             filtros=["semestre", "laboratorio", "dia"],
+             select_related=["laboratorio", "responsavel", "semestre"], por_semestre="semestre",
+             descricao="Atividades extras (monitoria, projetos, manutenção...) que ocupam laboratórios."),
+    # ---- Horários
+    Cadastro("horarios-aula", HorarioAula, "Horário", campos=["turno", "ordem", "inicio", "fim", "apos_intervalo"],
+             colunas=[("Tempo", "chave"), ("Turno", "turno"), ("Início", "inicio"), ("Fim", "fim"),
+                      ("Após o intervalo", lambda o: _sim(o.apos_intervalo))], filtros=["turno"]),
+    Cadastro("regras-excecao", RegraExcecao, "Horário",
+             campos=["tipo", "descricao", "semestre", "dia", "horarios", "professor", "turma", "laboratorio",
+                     "atribuicao", "ativa"],
+             colunas=[("Descrição", "descricao"), ("Tipo", "tipo"), ("Semestre", lambda o: o.semestre or "todos"),
+                      ("Dia", lambda o: o.get_dia_display() if o.dia is not None else "todos"),
+                      ("Horários", lambda o: ", ".join(h.chave for h in o.horarios.all()) or "dia todo"),
+                      ("Ativa", lambda o: _sim(o.ativa))],
+             busca=["descricao", "professor__nome"], filtros=["tipo", "semestre", "ativa"],
+             select_related=["semestre"],
+             descricao="Bloqueios, indisponibilidades e aulas fixadas."),
+    # ---- Acesso
+    Cadastro("usuarios", Usuario, "Acesso", form_class=UsuarioForm,
+             colunas=[("Usuário", "username"), ("Nome", "get_full_name"), ("E-mail", "email"),
+                      ("Grupos", lambda o: ", ".join(g.name for g in o.groups.all())),
+                      ("Ativo", lambda o: _sim(o.is_active))],
+             busca=["username", "first_name", "last_name", "email"], filtros=["is_active", "groups"]),
+]
+
+POR_SLUG = {c.slug: c for c in CADASTROS}

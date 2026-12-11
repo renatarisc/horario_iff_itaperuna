@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Cadastros{% endblock %}
+{% block ajuda %}cadastros{% endblock %}
+{% block conteudo %}
+<h1>Cadastros</h1>
+<div class="grade-cartoes">
+{% for grupo, itens in grupos %}
+  <div class="cartao">
+    <h2>{{ grupo }}</h2>
+    <nav class="menu-cartao">
+    {% for c in itens %}
+      <a class="menu-item" href="{% url 'cadastros:lista' c.slug %}">
+        <span class="menu-texto"><strong>{{ c.titulo }}</strong>{% if c.descricao %}<small>{{ c.descricao }}</small>{% endif %}</span>
+        <span class="menu-seta" aria-hidden="true">›</span>
+      </a>
+    {% endfor %}
+    </nav>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

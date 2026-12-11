@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block titulo %}Gerar horário{% endblock %}
+{% block ajuda %}gerar{% endblock %}
+{% block conteudo %}
+<div class="gerar-cabecalho">
+  <h1>Gerar horário</h1>
+  <p class="ajuda">{{ semestre }} · Configure a versão, revise as premissas e clique em <strong>Gerar horário</strong>.</p>
+</div>
+
+<form method="post" id="form-gerar" class="gerar">{% csrf_token %}
+  <section class="cartao gerar-secao">
+    <header class="gerar-secao-titulo">
+      <span class="gerar-passo" aria-hidden="true">1</span>
+      <div><h2>Nova versão</h2><p class="ajuda">Identifique esta versão do horário.</p></div>
+    </header>
+    {% if form.non_field_errors %}<ul class="lista erro">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="gerar-campos formulario">
+      <div class="campo{% if form.nome.errors %} com-erro{% endif %}">
+        {{ form.nome.label_tag }} {{ form.nome }}
+        <div class="helptext">{{ form.nome.help_text }}</div>{{ form.nome.errors }}
+      </div>
+      <div class="campo">
+        {{ form.grade_base.label_tag }} {{ form.grade_base }}
+        <div class="helptext">{{ form.grade_base.help_text }}</div>{{ form.grade_base.errors }}
+      </div>
+    </div>
+    <div class="gerar-grade-manual{% if form.grade_manual.errors %} com-erro{% endif %}">
+      <div class="campo">
+        {{ form.grade_manual.label_tag }} {{ form.grade_manual }}
+        <div class="helptext">{{ form.grade_manual.help_text }}</div>{{ form.grade_manual.errors }}
+      </div>
+      <a class="botao secundario pequeno" href="{% url 'horarios:manual_lista' %}">Montar horário manual</a>
+    </div>
+    <label class="gerar-opcao">
+      {{ form.alocar_docentes }}
+      <span><strong>{{ form.alocar_docentes.label }}</strong><span class="ajuda">{{ form.alocar_docentes.help_text }} Respeita o máximo do perfil RAD.</span></span>
+    </label>
+    {# Tentativas e semente raramente precisam ser mudadas: ficam recolhidas. #}
+    <details class="opcoes-avancadas"{% if form.tentativas.errors or form.semente.errors %} open{% endif %}>
+      <summary>Opções avançadas</summary>
+      <p class="ajuda">Normalmente não é preciso mexer aqui.
+        <a href="{% url 'core:ajuda' %}#gerar">O que são tentativas e semente?</a></p>
+      <div class="gerar-campos formulario">
+        {% for campo in form %}{% if campo.name == "tentativas" or campo.name == "semente" %}
+          <div class="campo">
+            {{ campo.label_tag }} {{ campo }}
+            {% if campo.help_text %}<div class="helptext">{{ campo.help_text }}</div>{% endif %}
+            {{ campo.errors }}
+          </div>
+        {% endif %}{% endfor %}
+      </div>
+    </details>
+  </section>
+
+  <section class="cartao gerar-secao">
+    <header class="gerar-secao-titulo">
+      <span class="gerar-passo" aria-hidden="true">2</span>
+      <div><h2>Premissas</h2>
+        <p class="ajuda">Regras que o gerador segue ao montar o horário. Todas vêm marcadas; desmarque as que não devem valer nesta geração.</p></div>
+      <div class="gerar-secao-acoes">
+        <button type="button" class="botao secundario pequeno" data-marcar="1">Marcar todas</button>
+        <button type="button" class="botao secundario pequeno" data-marcar="0">Desmarcar todas</button>
+      </div>
+    </header>
+    <div class="premissas-grupos">
+      {% for titulo, descricao, grupo in premissas_grupos %}
+      <div class="premissas-grupo">
+        <h3>{{ titulo }} <span class="selo">{{ grupo|length }}</span></h3>
+        <p class="ajuda premissas-grupo-descricao">{{ descricao }}</p>
+        <ul class="premissas-lista">
+        {% for p, marcada in grupo %}
+          <li{% if p.codigo == "regras_docente" %} class="premissa-com-painel" id="regras-docentes"{% elif p.codigo == "distribuicao" %} class="premissa-com-painel" id="excecoes-distribuicao"{% endif %}>
+            <label class="premissa{% if not p.desativavel %} fixa{% endif %}" for="premissa-{{ p.codigo }}">
+              <input type="checkbox" id="premissa-{{ p.codigo }}" {% if p.desativavel %}name="premissas" value="{{ p.codigo }}"{% else %}disabled{% endif %} {% if marcada %}checked{% endif %}>
+              <span class="premissa-texto">
+                <strong>{{ p.rotulo }}</strong>
+                <span class="ajuda">{{ p.ajuda }}</span>
+              </span>
+              {% if p.codigo == "regras_docente" %}<span class="selo">{{ regras_docentes|length }} regra{{ regras_docentes|length|pluralize }}</span>{% endif %}
+              {% if p.codigo == "distribuicao" and excecoes_distribuicao %}<span class="selo">{{ excecoes_distribuicao|length }} exceç{{ excecoes_distribuicao|length|pluralize:"ão,ões" }}</span>{% endif %}
+            </label>
+            {% if p.codigo == "regras_docente" %}{% include "horarios/_regras_docente.html" %}{% endif %}
+            {% if p.codigo == "distribuicao" %}{% include "horarios/_excecoes_distribuicao.html" %}{% endif %}
+          </li>
+        {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="gerar-barra">
+    <span class="ajuda" id="resumo-premissas" aria-live="polite"></span>
+    <button class="botao grande" id="botao-gerar">Gerar horário</button>
+  </div>
+</form>
+
+{# Formulários das regras por docente: os campos ficam dentro da premissa (atributo "form"). #}
+<form method="post" action="{% url 'horarios:regra_docente_nova' %}" id="form-regra-docente">{% csrf_token %}</form>
+<form method="post" id="form-excluir-regra">{% csrf_token %}</form>
+<form method="post" action="{% url 'horarios:excecao_distribuicao_nova' %}" id="form-excecao-distribuicao">{% csrf_token %}</form>
+
+<dialog class="progresso-geracao" id="progresso-geracao" aria-labelledby="progresso-titulo">
+  <h2 id="progresso-titulo">Gerando o horário…</h2>
+  <p class="ajuda" id="progresso-etapa">Enviando os dados</p>
+  <div class="progresso-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progresso-barra">
+    <span id="progresso-preenchimento"></span>
+  </div>
+  <p class="progresso-rodape"><span id="progresso-percentual">0%</span><span id="progresso-tempo">0 s</span></p>
+  <ul class="lista erro" id="progresso-erros" hidden></ul>
+  <div class="acoes" id="progresso-acoes" hidden><button type="button" class="botao secundario" id="progresso-fechar">Fechar</button></div>
+</dialog>
+
+<script>
+(function () {
+  const form = document.getElementById("form-gerar");
+  const caixas = () => [...document.querySelectorAll("input[name=premissas]")];
+  const total = document.querySelectorAll(".premissa input").length;
+  const resumo = document.getElementById("resumo-premissas");
+  function atualizarResumo() {
+    const fixas = document.querySelectorAll(".premissa input:disabled").length;
+    resumo.textContent = (caixas().filter(c => c.checked).length + fixas) + " de " + total + " premissas consideradas";
+  }
+  document.querySelectorAll("[data-marcar]").forEach(b => b.addEventListener("click", () => {
+    caixas().forEach(c => c.checked = b.dataset.marcar === "1");
+    atualizarResumo();
+  }));
+  form.addEventListener("change", atualizarResumo);
+  atualizarResumo();
+
+  // Cartões de premissa com painel (regras por docente, exceções da distribuição):
+  // formulário e tabela ficam recolhidos e abrem pelos botões.
+  // Recolhido, o cartão ocupa uma coluna; com algo aberto, ocupa a largura toda.
+  function ajustarCartoes() {
+    document.querySelectorAll(".premissa-com-painel").forEach(c =>
+      c.classList.toggle("expandido", !!c.querySelector("[data-recolhivel]:not([hidden])")));
+  }
+  function mostrarPainel(id, mostrar) {
+    const painel = document.getElementById(id);
+    painel.hidden = !mostrar;
+    document.querySelectorAll('[data-abre="' + id + '"]').forEach(b => b.setAttribute("aria-expanded", mostrar));
+    ajustarCartoes();
+    if (mostrar) { const campo = painel.querySelector("select, input"); if (campo) campo.focus(); }
+  }
+  document.querySelectorAll("[data-abre]").forEach(b => b.addEventListener("click", () =>
+    mostrarPainel(b.dataset.abre, document.getElementById(b.dataset.abre).hidden)));
+  document.querySelectorAll("[data-fecha]").forEach(b => b.addEventListener("click", () => mostrarPainel(b.dataset.fecha, false)));
+  document.querySelectorAll("[data-expande]").forEach(b => b.addEventListener("click", () => {
+    const tabela = document.getElementById(b.dataset.expande);
+    tabela.hidden = !tabela.hidden;
+    b.setAttribute("aria-expanded", !tabela.hidden);
+    b.querySelector(".seta-expandir").textContent = tabela.hidden ? "▸" : "▾";
+    ajustarCartoes();
+  }));
+  ajustarCartoes();
+
+  document.querySelectorAll("[data-confirmar]").forEach(b => b.addEventListener("click", e => {
+    if (!confirm(b.dataset.confirmar)) e.preventDefault();
+  }));
+
+  // Geração com barra de progresso.
+  const dialogo = document.getElementById("progresso-geracao");
+  const barra = document.getElementById("progresso-barra");
+  const preenchimento = document.getElementById("progresso-preenchimento");
+  const etapa = document.getElementById("progresso-etapa");
+  const percentual = document.getElementById("progresso-percentual");
+  const tempo = document.getElementById("progresso-tempo");
+  const listaErros = document.getElementById("progresso-erros");
+  const acoes = document.getElementById("progresso-acoes");
+  let relogio = null, ocupado = false;
+  dialogo.addEventListener("cancel", e => { if (ocupado) e.preventDefault(); });
+  document.getElementById("progresso-fechar").addEventListener("click", () => dialogo.close());
+
+  function definir(pct, texto) {
+    pct = Math.max(0, Math.min(100, Math.round(pct)));
+    preenchimento.style.width = pct + "%";
+    barra.setAttribute("aria-valuenow", pct);
+    percentual.textContent = pct + "%";
+    if (texto) etapa.textContent = texto;
+  }
+  function falhar(mensagens) {
+    ocupado = false;
+    clearInterval(relogio);
+    barra.classList.remove("indeterminada");
+    dialogo.querySelector("h2").textContent = "Horário não gerado";
+    listaErros.innerHTML = "";
+    mensagens.forEach(m => { const li = document.createElement("li"); li.textContent = m; listaErros.appendChild(li); });
+    listaErros.hidden = false;
+    acoes.hidden = false;
+  }
+  const esperar = ms => new Promise(r => setTimeout(r, ms));
+
+  form.addEventListener("submit", async function (e) {
+    if (!window.fetch || !dialogo.showModal) return;  // navegador antigo: envio normal
+    e.preventDefault();
+    ocupado = true;
+    dialogo.querySelector("h2").textContent = "Gerando o horário…";
+    listaErros.hidden = true; acoes.hidden = true;
+    barra.classList.add("indeterminada");
+    definir(0, "Enviando os dados");
+    const inicio = Date.now();
+    tempo.textContent = "0 s";
+    relogio = setInterval(() => { tempo.textContent = Math.round((Date.now() - inicio) / 1000) + " s"; }, 500);
+    dialogo.showModal();
+    try {
+      const resp = await fetch(form.action || location.href, {
+        method: "POST", body: new FormData(form), headers: {"X-Geracao": "segundo-plano"}, credentials: "same-origin"});
+      const dados = await resp.json().catch(() => ({}));
+      if (!resp.ok || !dados.progresso) return falhar(dados.erros || ["Erro ao iniciar a geração (código " + resp.status + ")."]);
+      for (;;) {
+        await esperar(600);
+        const r = await fetch(dados.progresso, {credentials: "same-origin"});
+        const p = await r.json();
+        if (p.erro) return falhar(p.erro.split("\n"));
+        if (p.total && p.feitas) {
+          barra.classList.remove("indeterminada");
+          definir(5 + 90 * p.feitas / p.total, p.etapa);
+        } else {
+          etapa.textContent = p.etapa;
+        }
+        if (p.url) {
+          barra.classList.remove("indeterminada");
+          definir(100, p.etapa === "Sugestões prontas"
+            ? "Nenhum horário cumpriu todas as premissas. Abrindo as sugestões…"
+            : "Concluído! Abrindo o horário gerado…");
+          clearInterval(relogio);
+          ocupado = false;
+          location.href = p.url;
+          return;
+        }
+      }
+    } catch (erro) {
+      falhar(["Falha de comunicação com o servidor: " + erro.message]);
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir {{ cad.nome }}{% endblock %}
+{% block conteudo %}
+<div class="cartao estreito">
+  <h1>Excluir {{ cad.nome }}</h1>
+  <p>Confirma a exclusão de <strong>{{ obj }}</strong>? Esta ação não pode ser desfeita.</p>
+  <form method="post">{% csrf_token %}
+    <button class="botao perigo">Excluir</button>
+    <a class="botao secundario" href="{% url 'cadastros:lista' cad.slug %}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

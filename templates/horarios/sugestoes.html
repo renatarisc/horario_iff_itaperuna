@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Sugestões de horário{% endblock %}
+{% block ajuda %}grade{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'horarios:gerar' %}"><span class="seta" aria-hidden="true">←</span>Gerar horário</a></div>
+<h1>Sugestões de horário</h1>
+<p class="ajuda">Nenhuma tentativa conseguiu cumprir todas as premissas obrigatórias. Estas {{ sugestoes|length }} opções completam o horário
+  quebrando alguma premissa do grupo <strong>“Obrigatórias, se marcadas”</strong>, só onde não houve alternativa.
+  As com menos quebras vêm primeiro.</p>
+{% if motivos %}
+<details class="cartao">
+  <summary>Por que nenhum horário cumpriu todas as premissas</summary>
+  <ul class="lista erro">{% for m in motivos %}<li>{{ m }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+<div class="sugestoes-lista">
+{% for g in sugestoes %}
+  <section class="cartao sugestao">
+    <h2>{{ forloop.counter }}. {{ g.nome }}</h2>
+    <p class="sugestao-resumo"><span class="selo aviso">{{ g.quebras|length }} quebra(s)</span>
+      <span class="selo">penalidade {{ g.penalidade }}</span></p>
+    {% for rotulo, lugares in g.quebras_links %}
+      <h3>Premissa quebrada: {{ rotulo }}</h3>
+      <ul class="lista erro">{% for onde, url in lugares %}<li>{% if url %}<a class="item-problema" href="{{ url }}">{{ onde }}</a>{% else %}{{ onde }}{% endif %}</li>{% endfor %}</ul>
+    {% empty %}
+      <p>Nenhuma premissa quebrada.</p>
+    {% endfor %}
+    <div class="acoes">
+      <a class="botao" href="{% url 'horarios:detalhe' g.pk %}">Ver horário</a>
+      {% if perms.horarios.delete_gradehorario %}
+      <form method="post" action="{% url 'horarios:sugestoes_excluir' lote %}"
+            onsubmit="return confirm('Ficar com esta sugestão e excluir as demais?')">{% csrf_token %}
+        <input type="hidden" name="manter" value="{{ g.pk }}">
+        <button class="botao secundario">Ficar com esta (excluir as outras)</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+{% endfor %}
+</div>
+{% if perms.horarios.delete_gradehorario %}
+<form method="post" action="{% url 'horarios:sugestoes_excluir' lote %}" class="acoes"
+      onsubmit="return confirm('Excluir todas as sugestões?')">{% csrf_token %}
+  <button class="botao perigo">Excluir todas as sugestões</button>
+</form>
+{% endif %}
+{% endblock %}

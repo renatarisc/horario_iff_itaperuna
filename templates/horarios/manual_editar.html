@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block titulo %}Horário manual · {{ grade.nome }}{% endblock %}
+{% block ajuda %}grade-manual{% endblock %}
+{% block conteudo %}
+<div class="manual-cabecalho">
+  <div>
+    <h1>{{ grade.nome }}</h1>
+    <p class="ajuda">Horário manual · {{ grade.semestre }} · Escolha a disciplina abaixo da grade e clique nos horários da grade
+      para colocá-la. As aulas colocadas aqui ficam travadas na geração automática.</p>
+  </div>
+</div>
+<div class="manual-acoes-topo">
+  <div class="acoes">
+    <a class="botao-voltar" href="{% url 'horarios:manual_lista' %}">Horários manuais</a>
+    <details class="manual-renomear">
+      <summary class="botao secundario pequeno">Renomear</summary>
+      <form method="post">{% csrf_token %}
+        {{ form_nome.nome }}
+        <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+        <button class="botao pequeno">Salvar</button>
+      </form>
+    </details>
+    <a class="botao" href="{% url 'horarios:gerar' %}?grade_manual={{ grade.pk }}">Gerar horário a partir deste</a>
+  </div>
+  <button type="button" class="botao-criterios" id="manual-ajuda-abrir" aria-haspopup="dialog">
+    <span class="botao-criterios-icone" aria-hidden="true">?</span>Critérios na geração manual
+  </button>
+</div>
+
+<dialog class="manual-ajuda" id="manual-ajuda" aria-labelledby="manual-ajuda-titulo">
+  <header>
+    <h2 id="manual-ajuda-titulo">Critérios na geração manual</h2>
+    <button type="button" class="botao secundario pequeno" data-fechar-ajuda>Fechar</button>
+  </header>
+  <div class="manual-ajuda-corpo">
+    <section>
+      <h3>Como montar</h3>
+      <ol>
+        <li>Escolha o curso e a turma.</li>
+        <li>Clique numa disciplina da lista abaixo da grade (a contagem mostra quantas aulas já foram colocadas, ex.: 2/4).</li>
+        <li>Clique nas células liberadas da grade. Cada clique coloca 1 tempo e já fica salvo.</li>
+        <li>Para tirar uma aula, passe o mouse sobre ela e clique em <strong>Retirar</strong>.</li>
+      </ol>
+    </section>
+    <section>
+      <h3>Cores das células (com uma disciplina escolhida)</h3>
+      <ul class="manual-legenda">
+        <li><span class="amostra alvo"></span><strong>Verde</strong>: liberada para a disciplina.</li>
+        <li><span class="amostra indisponivel"></span><strong>Cinza claro</strong>: fora da disponibilidade de turno do docente ou em horário de regra de indisponibilidade dele (passe o mouse para ver o motivo). Pode colocar, mas gera aviso.</li>
+        <li><span class="amostra ocupado"></span><strong>Hachurada</strong>: o docente já tem aula em outra turma neste horário.</li>
+        <li><span class="amostra bloqueado"></span><strong>Cinza com texto</strong>: bloqueio geral ou da turma (ex.: reunião de quarta, 16h10–17h50).</li>
+        <li><span class="amostra mesma"></span><strong>Creme</strong>: onde a disciplina escolhida já está colocada.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>O sistema não deixa colocar quando</h3>
+      <ul>
+        <li>a turma já tem aula naquele horário;</li>
+        <li>o docente já tem aula em outra turma no mesmo horário;</li>
+        <li>o laboratório da disciplina já está ocupado por outra turma no mesmo horário;</li>
+        <li>o horário tem bloqueio geral (ex.: reunião) ou bloqueio da turma;</li>
+        <li>a disciplina já tem todas as aulas semanais colocadas;</li>
+        <li>o horário não é um tempo do curso (só aparecem os turnos do curso);</li>
+      </ul>
+    </section>
+    <section>
+      <h3>O sistema coloca, mas avisa quando</h3>
+      <ul>
+        <li>o docente não marcou aquele turno como disponível (docente sem preferências cadastradas é considerado disponível em todos os turnos);</li>
+        <li>há regra de indisponibilidade do docente naquele dia e horário (regra sem dia vale a semana toda; sem horário, o dia inteiro);</li>
+        <li>o docente fica com aulas em M5 e T1 no mesmo dia (sem almoço);</li>
+        <li>o docente fica com aulas em mais de 2 turnos no mesmo dia;</li>
+        <li>o laboratório tem regra de indisponibilidade ou atividade extra cadastrada no horário;</li>
+        <li>a turma integral fica com aulas em M5 e em T1 na semana (sem horário de almoço fixo) ou a aula cai no almoço cadastrado da turma;</li>
+        <li>a disciplina de 3 tempos fica em 3 dias, ou tem aulas no mesmo dia que não são seguidas;</li>
+        <li>no curso noturno, os tempos da disciplina ficam em dias diferentes ou não seguidos;</li>
+        <li>a disciplina ainda não tem docente (o choque de docente só é conferido na geração).</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Laboratório</h3>
+      <p>As primeiras aulas colocadas de uma disciplina com laboratório vão para o laboratório, até completar as “aulas no laboratório” cadastradas; as seguintes ficam fora dele.</p>
+    </section>
+    <section>
+      <h3>Na geração automática (“Usar horário manual”)</h3>
+      <ul>
+        <li>As aulas manuais entram primeiro, exatamente onde estão, travadas (🔒). O gerador nunca as move; só completa as aulas que faltam.</li>
+        <li>As demais premissas valem para as aulas que o gerador colocar.</li>
+        <li>Turma integral com aula manual em M5 almoça em T1, e vice-versa.</li>
+        <li>Se o horário manual separou os tempos de uma disciplina noturna, vale o que foi montado: a premissa “tempos juntos nos cursos noturnos” não se aplica a ela.</li>
+        <li>Aula manual que descumpre alguma premissa é mantida, e isso fica registrado no relatório da geração.</li>
+        <li>Se uma aula manual não puder entrar por choque (ex.: o docente da disciplina foi trocado depois), o horário é descartado e o motivo aparece na tela.</li>
+      </ul>
+    </section>
+  </div>
+</dialog>
+
+<section class="cartao manual-filtros">
+  <form method="get" class="manual-curso">
+    <label for="manual-curso">Curso</label>
+    <select id="manual-curso" name="curso" onchange="this.form.submit()">
+      {% for c in cursos %}<option value="{{ c.pk }}"{% if c.pk == curso_id %} selected{% endif %}>{{ c.sigla }} – {{ c.nome }} ({{ c.get_turno_display }})</option>{% endfor %}
+    </select>
+    <noscript><button class="botao secundario pequeno">Ver turmas</button></noscript>
+  </form>
+  <div class="manual-turmas" role="group" aria-label="Turmas do curso">
+    <span class="manual-rotulo">Turma</span>
+    {% for t in turmas %}
+      <a class="botao pequeno{% if t != turma %} secundario{% endif %}" href="?turma={{ t.pk }}"{% if t == turma %} aria-current="true"{% endif %}>
+        {{ t }}{% if t.manuais %} <span class="selo">{{ t.manuais }}</span>{% endif %}</a>
+    {% empty %}<span class="ajuda">Este curso não tem turmas no semestre.</span>{% endfor %}
+  </div>
+</section>
+
+{% if turma and tela %}
+<div class="manual-area">
+  <section class="quadro-bloco manual-quadro">
+    <h2>{{ turma }} <small>({{ tela.total_colocadas }} de {{ tela.total_aulas }} aulas colocadas)</small></h2>
+    <p class="ajuda" id="manual-dica" aria-live="polite">Escolha uma disciplina na lista abaixo da grade.</p>
+    <div class="manual-erro" id="manual-erro" role="alert" hidden></div>
+    <table class="quadro manual">
+      <thead><tr><th>Horário</th>{% for d in tela.dias %}<th>{{ d.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for linha in tela.linhas %}
+        {% if linha.intervalo_antes %}<tr class="intervalo"><td colspan="6">Intervalo</td></tr>{% endif %}
+        <tr{% if linha.almoco %} class="almoco"{% endif %}>
+          <th>{{ linha.horario.inicio|time:"H:i" }}–{{ linha.horario.fim|time:"H:i" }}</th>
+          {% for c in linha.celulas %}
+            {% if c.bloqueio and not c.aulas %}
+              <td class="bloqueado"><span class="discreto">{{ c.bloqueio }}</span></td>
+            {% else %}
+              <td data-pos="{{ c.dia }}-{{ linha.horario.pk }}" data-turno="{{ c.dia }}-{{ linha.horario.turno }}" class="{% if c.aulas %}ocupada{% else %}livre{% endif %}">
+                {% if linha.almoco and not c.aulas %}<span class="discreto">Almoço</span>{% endif %}
+                {% for a in c.aulas %}
+                  <div class="aula fixada" data-atribuicao="{{ a.atribuicao_id }}">
+                    <strong>{{ a.atribuicao.disciplina.nome }}</strong>
+                    <span>{{ a.atribuicao.professor.nome|default:"Sem docente" }}</span>
+                    {% if a.usa_laboratorio %}<span class="lab">{{ a.atribuicao.laboratorio_efetivo.sigla }}</span>{% endif %}
+                    <form method="post" action="{% url 'horarios:manual_remover' a.pk %}" class="manual-remover">{% csrf_token %}
+                      <button class="botao secundario mini" title="Retirar esta aula" aria-label="Retirar {{ a.atribuicao.disciplina.nome }} de {{ linha.horario.chave }}">Retirar</button>
+                    </form>
+                  </div>
+                {% endfor %}
+                {% if not c.aulas %}
+                  <button type="button" class="manual-alvo" data-dia="{{ c.dia }}" data-horario="{{ linha.horario.pk }}" hidden
+                          aria-label="Colocar a disciplina escolhida em {{ c.rotulo }}, {{ linha.horario.inicio|time:'H:i' }}">+ Colocar</button>
+                {% endif %}
+              </td>
+            {% endif %}
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <ul class="manual-legenda-tela" aria-label="Legenda das cores (com uma disciplina escolhida)">
+      <li><span class="amostra alvo"></span>Liberada</li>
+      <li><span class="amostra indisponivel"></span>Fora da disponibilidade / regra do docente (aceita, com aviso)</li>
+      <li><span class="amostra ocupado"></span>Docente em outra turma</li>
+      <li><span class="amostra bloqueado"></span>Bloqueio geral ou da turma</li>
+      <li><span class="amostra mesma"></span>Disciplina escolhida já colocada</li>
+    </ul>
+    <form method="post" action="{% url 'horarios:manual_limpar_turma' grade.pk %}" class="manual-limpar"
+          onsubmit="return confirm('Retirar todas as aulas manuais de {{ turma }}?')">{% csrf_token %}
+      <input type="hidden" name="turma" value="{{ turma.pk }}">
+      <button class="botao secundario perigo pequeno"{% if not tela.total_colocadas %} disabled{% endif %}>Retirar todas as aulas da turma</button>
+    </form>
+  </section>
+
+  <aside class="cartao manual-disciplinas" aria-labelledby="manual-disc-titulo">
+    <h2 id="manual-disc-titulo">Disciplinas da turma</h2>
+    <p class="ajuda">Clique para escolher: as células liberadas ficam em verde (dentro da disponibilidade do docente). Cinza = fora da disponibilidade ou regra do docente (aceita, com aviso; passe o mouse para ver o motivo); hachurado = docente em outra turma.</p>
+    <ul>
+    {% for d in tela.disciplinas %}
+      <li>
+        <button type="button" class="manual-disc{% if d.completa %} completa{% endif %}" data-atribuicao="{{ d.atribuicao.pk }}"
+                data-nome="{{ d.atribuicao.disciplina.nome }}" data-completa="{{ d.completa|yesno:'1,0' }}" aria-pressed="false">
+          <strong>{{ d.atribuicao.disciplina.nome }}</strong>
+          <span>{{ d.atribuicao.professor.nome|default:"Sem docente" }}{% if d.laboratorio %} · {{ d.laboratorio.sigla }}{% endif %}</span>
+          <span class="manual-contagem"><span class="manual-barra"><span style="width: {% widthratio d.colocadas d.total 100 %}%"></span></span>{{ d.colocadas }}/{{ d.total }}</span>
+        </button>
+      </li>
+    {% empty %}<li class="ajuda">A turma não tem disciplinas atribuídas.</li>{% endfor %}
+    </ul>
+  </aside>
+</div>
+{{ tela.ocupacoes|json_script:"manual-ocupado" }}
+{% endif %}
+
+<script>
+(function () {
+  const ajuda = document.getElementById("manual-ajuda");
+  document.getElementById("manual-ajuda-abrir").addEventListener("click", () => ajuda.showModal());
+  ajuda.querySelector("[data-fechar-ajuda]").addEventListener("click", () => ajuda.close());
+  ajuda.addEventListener("click", e => { if (e.target === ajuda) ajuda.close(); });
+})();
+(function () {
+  const quadro = document.querySelector(".quadro.manual");
+  if (!quadro) return;
+  const chave = "grade-manual-{{ grade.pk }}-{{ turma.pk }}";
+  const urlColocar = "{% url 'horarios:manual_colocar' grade.pk %}";
+  const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  const dica = document.getElementById("manual-dica");
+  const caixaErro = document.getElementById("manual-erro");
+  const ocupado = JSON.parse(document.getElementById("manual-ocupado").textContent);
+  let escolhida = null;
+
+  function mostrarErro(texto) {
+    caixaErro.textContent = texto || "";
+    caixaErro.hidden = !texto;
+  }
+  function escolher(botao) {
+    document.querySelectorAll(".manual-disc").forEach(b => b.setAttribute("aria-pressed", b === botao));
+    quadro.querySelectorAll("td").forEach(td => { td.classList.remove("alvo", "docente-ocupado", "indisponivel", "mesma"); td.removeAttribute("title"); });
+    quadro.querySelectorAll(".manual-alvo").forEach(b => b.hidden = true);
+    escolhida = botao ? botao.dataset.atribuicao : null;
+    mostrarErro("");
+    if (!botao) { sessionStorage.removeItem(chave); dica.textContent = "Escolha uma disciplina na lista abaixo da grade."; return; }
+    sessionStorage.setItem(chave, escolhida);
+    quadro.querySelectorAll('.aula[data-atribuicao="' + escolhida + '"]').forEach(a => a.closest("td").classList.add("mesma"));
+    if (botao.dataset.completa === "1") {
+      dica.textContent = botao.dataset.nome + ": todas as aulas já foram colocadas. Retire uma para mudar de lugar.";
+      return;
+    }
+    const info = ocupado[escolhida] || {};
+    const ocupadas = {};
+    (info.ocupado || []).forEach(o => ocupadas[o.pos] = o.texto);
+    // Sem preferências cadastradas (null) = disponível em todos os turnos.
+    const disponivel = info.disponivel ? new Set(info.disponivel) : null;
+    let livres = 0;
+    quadro.querySelectorAll("td.livre").forEach(td => {
+      const regra = (info.regras || {})[td.dataset.pos];
+      if (ocupadas[td.dataset.pos]) {
+        td.classList.add("docente-ocupado");
+        td.title = "Docente ocupado: " + ocupadas[td.dataset.pos];
+        return;
+      }
+      // Fora da disponibilidade ou com regra do docente: pode colocar, mas fica em cinza e gera aviso.
+      td.classList.add("alvo");
+      td.querySelector(".manual-alvo").hidden = false;
+      if (disponivel && !disponivel.has(td.dataset.turno)) {
+        td.classList.add("indisponivel");
+        td.title = "Fora da disponibilidade do docente (pode colocar, com aviso)";
+      } else if (regra) {
+        td.classList.add("indisponivel");
+        td.title = "Regra do docente: " + regra + " (pode colocar, com aviso)";
+      } else {
+        livres++;
+      }
+    });
+    dica.textContent = livres
+      ? "Colocando " + botao.dataset.nome + ": as células verdes estão dentro da disponibilidade do docente; as cinza também aceitam, com aviso."
+      : botao.dataset.nome + ": nenhum horário livre dentro da disponibilidade do docente nesta turma; as células cinza aceitam, com aviso.";
+  }
+  document.querySelectorAll(".manual-disc").forEach(b => b.addEventListener("click", () =>
+    escolher(b.getAttribute("aria-pressed") === "true" ? null : b)));
+
+  async function enviar(url, dados) {
+    const corpo = new FormData();
+    Object.entries(dados).forEach(([k, v]) => corpo.append(k, v));
+    const resp = await fetch(url, {method: "POST", body: corpo,
+      headers: {"X-CSRFToken": csrf, "X-Requested-With": "fetch"}});
+    let json = {};
+    try { json = await resp.json(); } catch (e) { json = {erro: "Não foi possível salvar. Tente de novo."}; }
+    if (!resp.ok || json.erro) { mostrarErro(json.erro || "Não foi possível salvar."); return false; }
+    location.reload();
+    return true;
+  }
+  quadro.addEventListener("click", e => {
+    const alvo = e.target.closest("td.alvo");
+    if (!alvo || !escolhida || e.target.closest(".manual-remover")) return;
+    const b = alvo.querySelector(".manual-alvo");
+    enviar(urlColocar, {atribuicao: escolhida, dia: b.dataset.dia, horario: b.dataset.horario});
+  });
+  quadro.querySelectorAll(".manual-remover").forEach(f => f.addEventListener("submit", e => {
+    e.preventDefault();
+    enviar(f.action, {});
+  }));
+  const salva = sessionStorage.getItem(chave);
+  const botao = salva && document.querySelector('.manual-disc[data-atribuicao="' + salva + '"]');
+  if (botao) escolher(botao);
+})();
+</script>
+{% endblock %}

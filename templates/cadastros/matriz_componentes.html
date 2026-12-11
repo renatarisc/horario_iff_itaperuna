@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Componentes – {{ matriz }}{% endblock %}
+{% block ajuda %}matriz{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'cadastros:matriz_detalhe' matriz.pk %}"><span class="seta" aria-hidden="true">←</span>{{ matriz }}</a></div>
+<h1>Componentes curriculares <small>{{ matriz }}</small></h1>
+<div class="cartao">
+  <p class="ajuda">Uma linha por componente (disciplina). Linhas em branco são ignoradas; marque “excluir” para remover.
+    Núcleo: Básico, Politécnico ou Tecnológico. {{ matriz.rotulo_serie|capfirst }}: 1 a {{ matriz.quantidade_series }}.</p>
+  <form method="post">{% csrf_token %}
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<ul class="lista erro">{% for e in formset.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="rolagem">
+    <table class="tabela compacta">
+      <thead><tr><th>{{ matriz.rotulo_serie|capfirst }}</th><th>Componente curricular</th><th>Sigla</th><th>Núcleo</th><th>Aulas semanais</th><th>Área</th><th>Laboratório</th><th>Aulas no lab.</th><th>Excluir</th></tr></thead>
+      <tbody>
+      {% for f in formset %}
+        {% if f.errors %}<tr><td colspan="9"><ul class="lista erro">{% for campo, erros in f.errors.items %}{% for e in erros %}<li>{% if campo != "__all__" %}{{ campo }}: {% endif %}{{ e }}</li>{% endfor %}{% endfor %}</ul></td></tr>{% endif %}
+        <tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}
+          <td>{{ f.etapa }}</td><td>{{ f.nome }}</td><td>{{ f.sigla }}</td><td>{{ f.nucleo }}</td><td>{{ f.aulas_semanais }}</td>
+          <td>{{ f.area }}</td><td>{{ f.laboratorio }}</td><td>{{ f.aulas_laboratorio }}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="acoes">
+      <button class="botao">Salvar</button>
+      <button class="botao secundario" name="continuar" value="1">Salvar e continuar editando</button>
+      <a class="botao secundario" href="{% url 'cadastros:matriz_detalhe' matriz.pk %}">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

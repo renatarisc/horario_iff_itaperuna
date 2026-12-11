@@ -1,0 +1,19 @@
+{% load l10n %}{% with e=evolucao %}
+{% if e.series and e.semestres|length > 1 %}
+<div class="legenda">{% for s in e.series %}<span><i style="background: {{ s.cor }}"></i>{{ s.professor }}</span>{% endfor %}</div>
+{% localize off %}<svg class="grafico" viewBox="0 0 {{ e.largura }} {{ e.altura }}" role="img" aria-label="Carga horária por semestre">
+  {% for g in e.grade_y %}<line x1="{{ e.x0 }}" x2="{{ e.x1 }}" y1="{{ g.y }}" y2="{{ g.y }}" class="grade-linha"/><text x="{{ e.x0|add:-8 }}" y="{{ g.y }}" class="eixo" text-anchor="end" dominant-baseline="middle">{{ g.valor }}</text>{% endfor %}
+  {% for t in e.eixo_x %}<text x="{{ t.x }}" y="{{ e.y0|add:20 }}" class="eixo" text-anchor="middle">{{ t.rotulo }}</text>{% endfor %}
+  {% for s in e.series %}
+    <polyline points="{{ s.caminho }}" fill="none" stroke="{{ s.cor }}" stroke-width="2" stroke-linejoin="round"/>
+    {% for p in s.pontos %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="5" fill="{{ s.cor }}" stroke="#fff" stroke-width="2"><title>{{ s.professor }} – {{ p.semestre }}: {{ p.valor }} h/a</title></circle>{% endfor %}
+    {% if s.ultimo %}<text x="{{ e.rotulo_x }}" y="{{ s.rotulo_y }}" class="rotulo-serie" dominant-baseline="middle">{{ s.professor|truncatechars:20 }} ({{ s.ultimo.valor }})</text>{% endif %}
+  {% endfor %}
+</svg>{% endlocalize %}
+{% endif %}
+{% if e.series %}
+<table class="tabela compacta"><thead><tr><th>Docente</th>{% for s in e.semestres %}<th>{{ s }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for l in e.tabela %}<tr><td>{{ l.professor }}</td>{% for v in l.valores %}<td>{{ v }} h/a</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% if e.semestres|length < 2 %}<p class="ajuda">Só há dados de um semestre letivo; o gráfico de evolução aparece quando houver um segundo semestre com atribuições.</p>{% endif %}
+{% endif %}
+{% endwith %}

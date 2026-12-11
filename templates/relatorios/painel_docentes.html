@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block ajuda %}relatorios{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir">
+  <a class="botao-voltar" href="{% url 'relatorios:indice' %}?grade={{ grade.pk }}"><span class="seta" aria-hidden="true">←</span>Relatórios</a>
+  <a class="botao secundario" href="{% url 'relatorios:comparar_professores' grade.pk %}">Comparar docentes</a>
+  <a class="botao secundario" href="{% url 'relatorios:horarios_professores' grade.pk %}">Imprimir horários de todos</a>
+</div>
+<h1>{{ titulo }}</h1>
+{% include "relatorios/_contexto_horario.html" %}
+
+<div class="cartao busca-docentes nao-imprimir">
+  <label class="busca-campo">
+    <span class="sr-only">Buscar professor</span>
+    <input type="search" id="busca-docente" list="docentes-busca" placeholder="Buscar professor pelo nome" autocomplete="off">
+  </label>
+  <datalist id="docentes-busca">{% for m in lista %}<option value="{{ m.professor.nome }}" data-url="{% url 'relatorios:professor' grade.pk m.professor.pk %}"></option>{% endfor %}</datalist>
+  <form method="get" class="busca-filtros">
+    {% if situacao %}<input type="hidden" name="situacao" value="{{ situacao }}">{% endif %}
+    <label>Área
+      <select name="area" onchange="this.form.submit()"><option value="">Todas</option>{% for a in areas %}<option value="{{ a.pk }}"{% if a.pk == area_id %} selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+    </label>
+    <label>Ordenar por
+      <select name="ordem" onchange="this.form.submit()">{% for k, v in ordens.items %}<option value="{{ k }}"{% if k == ordem %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+    </label>
+    <noscript><button class="botao pequeno">Aplicar</button></noscript>
+    {% if filtrado %}<a class="botao secundario pequeno" href="?">Limpar filtros</a>{% endif %}
+  </form>
+</div>
+
+<div class="indicadores">
+  <div class="indicador"><span>Docentes</span><strong>{{ resumo.docentes }}</strong></div>
+  <div class="indicador"><span>Média de carga</span><strong>{{ resumo.media|floatformat:1 }} <small>h/a</small></strong></div>
+  {% for s in resumo.situacoes %}
+    <a class="indicador clicavel situacao-{{ s.codigo }}{% if situacao == s.codigo %} ativo{% endif %}"
+       href="?{% if area_id %}area={{ area_id }}&amp;{% endif %}{% if situacao != s.codigo %}situacao={{ s.codigo }}&amp;{% endif %}ordem={{ ordem }}"
+       title="{% if situacao == s.codigo %}Mostrar todos{% else %}Mostrar só: {{ s.rotulo|lower }}{% endif %}">
+      <span>{{ s.rotulo }}</span><strong>{{ s.n }}</strong>
+    </a>
+  {% endfor %}
+</div>
+
+<div class="cartao">
+  <h2>Situação da carga {% if situacao %}<span class="selo-semestre">{% for s in resumo.situacoes %}{% if s.codigo == situacao %}{{ s.rotulo }}{% endif %}{% endfor %}</span>{% endif %}</h2>
+  <p class="ajuda">A faixa verde clara é o mínimo–máximo do perfil RAD; o traço é a carga do docente (aulas neste horário + atividades de ensino). Clique no nome para abrir a ficha.</p>
+  <div class="tabela-rolagem">
+  <table class="tabela situacao-carga" id="tabela-docentes">
+    <thead><tr><th>Docente</th><th>Área · perfil</th><th class="col-faixa">Carga × faixa do perfil</th><th>Carga</th><th>Situação</th></tr></thead>
+    <tbody>
+    {% for m in lista %}
+      <tr data-nome="{{ m.professor.nome|lower }}">
+        <td><a href="{% url 'relatorios:professor' grade.pk m.professor.pk %}">{{ m.professor.nome }}</a></td>
+        <td class="discreto-texto">{{ m.areas|default:"–" }}<br>{{ m.professor.perfil.nome|default:"sem perfil" }}</td>
+        <td class="col-faixa">{% include "relatorios/_faixa.html" %}</td>
+        <td class="num"><strong>{{ m.total }}</strong>{% if m.limite is not None %} <small>/ {{ m.minimo }}–{{ m.limite }}</small>{% endif %}</td>
+        <td><span class="situacao situacao-{{ m.situacao }}">{{ m.situacao_rotulo }}</span></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">Nenhum docente com esses filtros.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="ajuda" id="busca-vazia" hidden>Nenhum docente com esse nome nesta lista.</p>
+</div>
+
+<details class="cartao">
+  <summary><strong>Ocupações do perfil RAD</strong> <small>({{ ocupacoes.total }} docentes ativos)</small></summary>
+  <div class="barras">
+    {% for g in ocupacoes.grupos %}
+      <div class="barra-linha"><span class="barra-rotulo">{{ g.categoria }}</span>
+        <span class="barra-trilho"><span class="barra" style="width: {{ g.pct|floatformat:"1u" }}%"></span></span><span class="barra-valor">{{ g.professores|length }}</span></div>
+    {% endfor %}
+    {% if ocupacoes.sem_perfil %}<div class="barra-linha"><span class="barra-rotulo">Sem perfil RAD</span><span class="barra-trilho"><span class="barra neutra" style="width: {{ ocupacoes.sem_perfil_pct|floatformat:"1u" }}%"></span></span><span class="barra-valor">{{ ocupacoes.sem_perfil|length }}</span></div>{% endif %}
+  </div>
+  {% for g in ocupacoes.grupos %}
+    <p><strong>{{ g.categoria }}</strong>: {% for perfil, profs in g.perfis %}<em>{{ perfil }}</em> – {{ profs|join:", " }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+  {% endfor %}
+  <p class="ajuda">A ocupação de cada perfil é definida em Cadastros › Perfis RAD; o perfil de cada docente, em Cadastros › Professores.</p>
+</details>
+
+<script>
+(function () {
+  const campo = document.getElementById("busca-docente");
+  const linhas = document.querySelectorAll("#tabela-docentes tbody tr[data-nome]");
+  const vazia = document.getElementById("busca-vazia");
+  const semAcento = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  campo.addEventListener("input", () => {
+    const alvo = semAcento(campo.value.trim());
+    let visiveis = 0;
+    linhas.forEach((tr) => {
+      const mostra = !alvo || semAcento(tr.dataset.nome).includes(alvo);
+      tr.hidden = !mostra; visiveis += mostra;
+    });
+    vazia.hidden = visiveis > 0 || !linhas.length;
+    // Nome escolhido na lista de sugestões: abre a ficha.
+    const opcao = [...document.querySelectorAll("#docentes-busca option")].find((o) => o.value === campo.value);
+    if (opcao) window.location = opcao.dataset.url;
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Mover aula{% endblock %}
+{% block conteudo %}
+<h1>Mover aula</h1>
+<div class="cartao">
+  <p><strong>{{ aula.atribuicao.disciplina.nome }}</strong> · {{ aula.turma }} · {{ aula.professor }}<br>
+     Atual: {{ aula.get_dia_display }} {{ aula.horario }}</p>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="lista erro">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {{ form.dia.label_tag }} {{ form.dia }} {{ form.horario.label_tag }} {{ form.horario }}
+    <label class="inline">{{ form.forcar }} {{ form.forcar.label }}</label>
+    <p class="ajuda">{{ form.forcar.help_text }}</p>
+    <button class="botao">Mover</button>
+    <a class="botao secundario" href="{% url 'relatorios:turma' aula.grade_id aula.turma_id %}">Cancelar</a>
+  </form>
+</div>
+{% include "relatorios/_quadro.html" with q=quadro destaque=aula.pk %}
+{% endblock %}

@@ -1,0 +1,4 @@
+<span class="faixa" title="{{ m.professor.nome }}: {{ m.total }} h/a{% if m.limite is not None %} · perfil {{ m.minimo }}–{{ m.limite }} h/a{% else %} · sem perfil RAD{% endif %}">
+  {% if m.limite is not None %}<span class="faixa-perfil" style="left: {{ m.faixa_ini|floatformat:"1u" }}%; width: {{ m.faixa_larg|floatformat:"1u" }}%"></span>{% endif %}
+  <span class="faixa-carga situacao-{{ m.situacao }}" style="width: {{ m.carga_pct|floatformat:"1u" }}%"></span>
+</span>

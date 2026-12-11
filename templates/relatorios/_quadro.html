@@ -1,0 +1,37 @@
+<section class="quadro-bloco">
+  <h2>{{ q.titulo }}{% if q.total_aulas is not None %} <small>({{ q.total_aulas }} aula{{ q.total_aulas|pluralize }} | {{ q.total_disciplinas }} disciplina{{ q.total_disciplinas|pluralize }}{% if q.total_atividades %} + {{ q.total_atividades }} tempo(s) de atividades extras{% endif %})</small>{% endif %}</h2>
+  {% if q.subtitulo %}<p class="ajuda">Área prioritária: {{ q.subtitulo }}</p>{% endif %}
+  <table class="quadro">
+    <thead><tr><th>Horário</th>{% for d in q.dias %}<th>{{ d.label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for linha in q.linhas %}
+      {% if linha.intervalo_antes %}<tr class="intervalo"><td colspan="6">Intervalo</td></tr>{% endif %}
+      <tr{% if linha.almoco %} class="almoco"{% endif %}>
+        <th>{{ linha.horario.inicio|time:"H:i" }}–{{ linha.horario.fim|time:"H:i" }}</th>
+        {% for c in linha.celulas %}
+          <td class="{% if c.choque %}choque{% elif c.bloqueio %}bloqueado{% endif %}{% if c.problema %} problema{% endif %}">
+            {% if linha.almoco and not c.aulas %}<span class="discreto">Almoço</span>{% endif %}
+            {% if c.bloqueio and not c.aulas %}<span class="discreto">{{ c.bloqueio }}</span>{% endif %}
+            {% for a in c.aulas %}
+              <div class="aula{% if a.pk == destaque %} destaque{% endif %}{% if a.fixada %} fixada{% endif %}">
+                <strong>{{ a.atribuicao.disciplina.nome }}</strong>
+                {% if modo_professor %}<span>{{ a.turma }}</span>{% elif modo_laboratorio %}<span>{{ a.turma }} · {{ a.professor.nome }}</span>{% else %}<span>{{ a.professor.nome }}</span>{% endif %}
+                {% if a.laboratorio and not modo_laboratorio %}<span class="lab">{{ a.laboratorio.sigla }}</span>{% endif %}
+                {% if pode_ajustar and not destaque %}
+                  <span class="ajustes nao-imprimir">
+                    <a class="botao secundario mini" href="{% url 'horarios:mover_aula' a.pk %}" title="Mover">Mover</a>
+                    <form method="post" action="{% url 'horarios:fixar_aula' a.pk %}">{% csrf_token %}<button class="botao secundario mini" title="Travar/destravar">{% if a.fixada %}Destravar{% else %}Travar{% endif %}</button></form>
+                  </span>
+                {% endif %}
+              </div>
+            {% endfor %}
+            {% for e in c.extras %}
+              <div class="aula atividade-extra"><strong>{{ e.descricao }}</strong><span>Atividade extra{% if e.responsavel %} · {{ e.responsavel }}{% endif %}</span></div>
+            {% endfor %}
+          </td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>

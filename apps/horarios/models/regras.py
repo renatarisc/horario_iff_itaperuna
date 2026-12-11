@@ -1,0 +1,93 @@
+from django.core.exceptions import ValidationError
+from django.db import models
+
+from apps.cadastros.choices import DiaSemana, Turno
+
+
+class HorarioAula(models.Model):
+    """Um tempo de aula (50 min) de um turno. Ex.: M1 = 07h30–08h20.
+
+    Os horários oficiais do campus são criados por migração e podem ser
+    ajustados pelo admin, caso o campus mude a organização dos tempos.
+    """
+
+    turno = models.CharField(max_length=1, choices=Turno.choices)
+    ordem = models.PositiveSmallIntegerField(help_text="1ª, 2ª, 3ª... aula do turno")
+    inicio = models.TimeField("início")
+    fim = models.TimeField()
+    apos_intervalo = models.BooleanField(
+        "logo após o intervalo", default=False,
+        help_text="Marque na primeira aula depois do intervalo do turno.",
+    )
+
+    class Meta:
+        verbose_name = "horário de aula"
+        verbose_name_plural = "horários de aula"
+        ordering = ["inicio"]
+        constraints = [models.UniqueConstraint(fields=["turno", "ordem"], name="horario_aula_unico")]
+
+    def __str__(self):
+        return f"{self.chave} {self.inicio:%Hh%M}–{self.fim:%Hh%M}"
+
+    @property
+    def chave(self) -> str:
+        return f"{self.turno}{self.ordem}"
+
+
+class RegraExcecao(models.Model):
+    """Regras específicas cadastradas pela Direção de Ensino.
+
+    Sem semestre = vale para todos os semestres (ex.: reunião de quarta à tarde).
+    Sem dia = todos os dias. Sem horário = o dia inteiro.
+    """
+
+    class Tipo(models.TextChoices):
+        BLOQUEIO_GERAL = "BLQ", "Bloqueio geral (nenhuma turma tem aula)"
+        PROFESSOR_INDISPONIVEL = "PRO", "Professor indisponível"
+        TURMA_INDISPONIVEL = "TUR", "Turma sem aula"
+        LABORATORIO_INDISPONIVEL = "LAB", "Laboratório indisponível"
+        FIXAR_AULA = "FIX", "Fixar aula em dia/horário"
+        AULAS_JUNTAS = "JUN", "Aulas seguidas no mesmo dia (exceção à distribuição)"
+
+    tipo = models.CharField(max_length=3, choices=Tipo.choices)
+    semestre = models.ForeignKey(
+        "cadastros.SemestreLetivo", on_delete=models.CASCADE, null=True, blank=True,
+        related_name="excecoes", help_text="Vazio = vale para todos os semestres.",
+    )
+    dia = models.PositiveSmallIntegerField(choices=DiaSemana.choices, null=True, blank=True,
+                                           help_text="Vazio = todos os dias.")
+    horarios = models.ManyToManyField(
+        HorarioAula, blank=True, related_name="excecoes",
+        help_text="Vazio = o dia todo. Para fixar aula, escolha exatamente os tempos da aula.",
+    )
+    professor = models.ForeignKey("cadastros.Professor", on_delete=models.CASCADE, null=True, blank=True)
+    turma = models.ForeignKey("cadastros.Turma", on_delete=models.CASCADE, null=True, blank=True)
+    laboratorio = models.ForeignKey("cadastros.Laboratorio", on_delete=models.CASCADE, null=True,
+                                    blank=True, verbose_name="laboratório")
+    atribuicao = models.ForeignKey("cadastros.Atribuicao", on_delete=models.CASCADE, null=True,
+                                   blank=True, verbose_name="aula a fixar")
+    descricao = models.CharField("descrição/motivo", max_length=255)
+    ativa = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "regra de exceção"
+        verbose_name_plural = "regras de exceção"
+        ordering = ["tipo", "dia"]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()}: {self.descricao}"
+
+    _CAMPO_OBRIGATORIO = {
+        Tipo.PROFESSOR_INDISPONIVEL: "professor",
+        Tipo.TURMA_INDISPONIVEL: "turma",
+        Tipo.LABORATORIO_INDISPONIVEL: "laboratorio",
+        Tipo.FIXAR_AULA: "atribuicao",
+        Tipo.AULAS_JUNTAS: "atribuicao",
+    }
+
+    def clean(self):
+        campo = self._CAMPO_OBRIGATORIO.get(self.tipo)
+        if campo and not getattr(self, f"{campo}_id"):
+            raise ValidationError({campo: "Obrigatório para este tipo de regra."})
+        if self.tipo == self.Tipo.FIXAR_AULA and self.dia is None:
+            raise ValidationError({"dia": "Informe o dia em que a aula deve ser fixada."})
