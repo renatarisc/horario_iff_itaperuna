@@ -61,10 +61,11 @@
         if (editar) editar.closest("tr").classList.add("editando");
         // Excluir: marca a atividade salva para exclusão e salva o formulário.
         const excluir = e.target.closest("[data-excluir-linha]");
-        if (excluir && confirm("Excluir a atividade “" + excluir.dataset.excluirLinha + "”?")) {
+        if (excluir) confirmar("Excluir a atividade “" + excluir.dataset.excluirLinha + "”?").then(function (ok) {
+          if (!ok) return;
           excluir.closest("tr").querySelector("input[name$='-DELETE']").checked = true;
           excluir.closest("form").submit();
-        }
+        });
       });
     })();
   </script>

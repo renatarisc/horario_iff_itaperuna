@@ -160,7 +160,7 @@
       <li><span class="amostra mesma"></span>Disciplina escolhida já colocada</li>
     </ul>
     <form method="post" action="{% url 'horarios:manual_limpar_turma' grade.pk %}" class="manual-limpar"
-          onsubmit="return confirm('Retirar todas as aulas manuais de {{ turma }}?')">{% csrf_token %}
+          data-confirmar="Retirar todas as aulas manuais de {{ turma }}?" data-confirmar-botao="Retirar">{% csrf_token %}
       <input type="hidden" name="turma" value="{{ turma.pk }}">
       <button class="botao secundario perigo pequeno"{% if not tela.total_colocadas %} disabled{% endif %}>Retirar todas as aulas da turma</button>
     </form>

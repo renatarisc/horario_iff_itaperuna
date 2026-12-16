@@ -640,3 +640,10 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .botao-criterios-icone { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%;
   background: var(--amarelo); color: var(--verde-escuro); font-weight: 700; }
 .manual-acoes-topo .manual-renomear form { right: auto; left: 0; }
+
+/* Caixa de confirmação padrão (base.html) */
+.confirmacao { border: 0; border-radius: 14px; padding: 1.4rem 1.6rem 1.2rem; width: min(28rem, 92vw); box-shadow: 0 20px 50px rgba(40,55,44,.3); }
+.confirmacao::backdrop { background: rgba(40,55,44,.45); }
+.confirmacao h2 { margin: 0 0 .5rem; font-size: 1.15rem; border-left: 4px solid var(--amarelo); padding-left: .55rem; }
+.confirmacao p { margin: 0; line-height: 1.45; }
+.confirmacao .acoes { margin: 1.2rem 0 0; display: flex; justify-content: flex-end; gap: .5rem; }

@@ -174,10 +174,6 @@
   }));
   ajustarCartoes();
 
-  document.querySelectorAll("[data-confirmar]").forEach(b => b.addEventListener("click", e => {
-    if (!confirm(b.dataset.confirmar)) e.preventDefault();
-  }));
-
   // Geração com barra de progresso.
   const dialogo = document.getElementById("progresso-geracao");
   const barra = document.getElementById("progresso-barra");

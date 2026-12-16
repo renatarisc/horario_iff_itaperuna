@@ -29,7 +29,7 @@
       <a class="botao" href="{% url 'horarios:detalhe' g.pk %}">Ver horário</a>
       {% if perms.horarios.delete_gradehorario %}
       <form method="post" action="{% url 'horarios:sugestoes_excluir' lote %}"
-            onsubmit="return confirm('Ficar com esta sugestão e excluir as demais?')">{% csrf_token %}
+            data-confirmar="Ficar com esta sugestão e excluir as demais?" data-confirmar-botao="Ficar com esta">{% csrf_token %}
         <input type="hidden" name="manter" value="{{ g.pk }}">
         <button class="botao secundario">Ficar com esta (excluir as outras)</button>
       </form>
@@ -40,7 +40,7 @@
 </div>
 {% if perms.horarios.delete_gradehorario %}
 <form method="post" action="{% url 'horarios:sugestoes_excluir' lote %}" class="acoes"
-      onsubmit="return confirm('Excluir todas as sugestões?')">{% csrf_token %}
+      data-confirmar="Excluir todas as sugestões?">{% csrf_token %}
   <button class="botao perigo">Excluir todas as sugestões</button>
 </form>
 {% endif %}

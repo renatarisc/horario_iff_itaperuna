@@ -11,7 +11,7 @@
     <form method="post" action="{% url 'horarios:publicar' grade.pk %}">{% csrf_token %}<button class="botao">Publicar</button></form>
   {% endif %}
   {% if perms.horarios.delete_gradehorario and not grade.publicada %}
-    <form method="post" action="{% url 'horarios:excluir' grade.pk %}" onsubmit="return confirm('Excluir este horário?')">{% csrf_token %}<button class="botao perigo">Excluir</button></form>
+    <form method="post" action="{% url 'horarios:excluir' grade.pk %}" data-confirmar="Excluir este horário?">{% csrf_token %}<button class="botao perigo">Excluir</button></form>
   {% endif %}
 </div>
 <div class="painel">

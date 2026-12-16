@@ -56,7 +56,68 @@
   {% for m in messages %}<div class="msg msg-{{ m.tags }}" role="status"><span>{{ m }}</span><button type="button" class="msg-fechar" aria-label="Fechar aviso" title="Fechar">×</button></div>{% endfor %}
   {% block conteudo %}{% endblock %}
 </main>
+{# Caixa de confirmação padrão do sistema. Uso: data-confirmar="Pergunta?" num botão ou num formulário
+   (opcional: data-confirmar-botao="Texto do botão"); em JavaScript: confirmar("Pergunta?").then(ok => ...). #}
+<dialog class="confirmacao" id="confirmacao" aria-labelledby="confirmacao-titulo" aria-describedby="confirmacao-texto">
+  <h2 id="confirmacao-titulo">Confirmar</h2>
+  <p id="confirmacao-texto"></p>
+  <div class="acoes">
+    <button type="button" class="botao secundario" data-resposta="nao">Cancelar</button>
+    <button type="button" class="botao perigo" data-resposta="sim" id="confirmacao-sim">Confirmar</button>
+  </div>
+</dialog>
 <script>
+  // Confirmação padrão (substitui o confirm() do navegador).
+  (function () {
+    var dialogo = document.getElementById("confirmacao");
+    var texto = document.getElementById("confirmacao-texto");
+    var sim = document.getElementById("confirmacao-sim");
+    var responder = null;
+    function fechar(ok) {
+      if (dialogo.open) dialogo.close();
+      if (responder) { var r = responder; responder = null; r(ok); }
+    }
+    window.confirmar = function (mensagem, botao) {
+      texto.textContent = mensagem;
+      sim.textContent = botao || (/^excluir/i.test(mensagem) ? "Excluir" : "Confirmar");
+      fechar(false);
+      dialogo.showModal();
+      sim.focus();
+      return new Promise(function (resolve) { responder = resolve; });
+    };
+    dialogo.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-resposta]");
+      if (b) fechar(b.dataset.resposta === "sim");
+      else if (e.target === dialogo) fechar(false);  // clique fora da caixa
+    });
+    dialogo.addEventListener("cancel", function (e) { e.preventDefault(); fechar(false); });  // Esc
+
+    // Botão com data-confirmar: só segue depois do "sim".
+    document.addEventListener("click", function (e) {
+      var el = e.target.closest("button[data-confirmar], a[data-confirmar], input[data-confirmar]");
+      if (!el) return;
+      if (el.dataset.confirmado) { delete el.dataset.confirmado; return; }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      confirmar(el.dataset.confirmar, el.dataset.confirmarBotao).then(function (ok) {
+        if (ok) { el.dataset.confirmado = "1"; el.click(); }
+      });
+    }, true);
+    // Formulário com data-confirmar: confirma no envio.
+    document.addEventListener("submit", function (e) {
+      var form = e.target;
+      if (!form.dataset || !form.dataset.confirmar) return;
+      if (form.dataset.confirmado) { delete form.dataset.confirmado; return; }
+      e.preventDefault();
+      var quem = e.submitter;
+      confirmar(form.dataset.confirmar, form.dataset.confirmarBotao).then(function (ok) {
+        if (!ok) return;
+        form.dataset.confirmado = "1";
+        if (form.requestSubmit) form.requestSubmit(quem || undefined); else form.submit();
+      });
+    }, true);
+  })();
+
   // Avisos: o × fecha; os de sucesso somem sozinhos depois de alguns segundos.
   function fecharAviso(el) { el.classList.add("saindo"); setTimeout(function () { el.remove(); }, 300); }
   document.querySelectorAll(".msg").forEach(function (el) {

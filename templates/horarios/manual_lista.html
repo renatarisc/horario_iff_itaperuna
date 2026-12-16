@@ -29,7 +29,7 @@
         <a class="botao pequeno" href="{% url 'horarios:manual_editar' g.pk %}">Montar</a>
         <a class="botao secundario pequeno" href="{% url 'horarios:gerar' %}?grade_manual={{ g.pk }}">Gerar horário a partir deste</a>
         <form method="post" action="{% url 'horarios:manual_excluir' g.pk %}" class="inline"
-              onsubmit="return confirm('Excluir o horário manual “{{ g.nome|escapejs }}” e todas as suas aulas?')">{% csrf_token %}
+              data-confirmar="Excluir o horário manual “{{ g.nome }}” e todas as suas aulas?">{% csrf_token %}
           <button class="botao secundario perigo pequeno">Excluir</button>
         </form>
       </td>

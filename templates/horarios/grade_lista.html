@@ -18,9 +18,4 @@
   </tbody>
 </table>
 <form method="post" id="form-excluir-grade">{% csrf_token %}</form>
-<script>
-document.querySelectorAll("button[data-confirmar]").forEach(b => b.addEventListener("click", e => {
-  if (!confirm(b.dataset.confirmar)) e.preventDefault();
-}));
-</script>
 {% endblock %}

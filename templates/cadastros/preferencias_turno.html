@@ -78,7 +78,7 @@
       {% if pode_lancar or pode_excluir %}
       <div class="acoes-linha">
         {% if pode_lancar %}<a class="botao secundario pequeno" href="?semestre={{ semestre.pk }}&professor={{ q.professor.pk }}#lancamento">Editar</a>{% endif %}
-        {% if pode_excluir %}<form method="post" class="inline" onsubmit="return confirm('Excluir as preferências de {{ q.professor.nome|escapejs }} em {{ semestre }}?')">{% csrf_token %}
+        {% if pode_excluir %}<form method="post" class="inline" data-confirmar="Excluir as preferências de {{ q.professor.nome }} em {{ semestre }}?">{% csrf_token %}
           <input type="hidden" name="semestre" value="{{ semestre.pk }}"><input type="hidden" name="professor" value="{{ q.professor.pk }}">
           <button class="botao secundario pequeno perigo" name="acao" value="excluir">Excluir</button></form>{% endif %}
       </div>
