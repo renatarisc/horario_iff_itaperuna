@@ -56,8 +56,8 @@
   {% for m in messages %}<div class="msg msg-{{ m.tags }}" role="status"><span>{{ m }}</span><button type="button" class="msg-fechar" aria-label="Fechar aviso" title="Fechar">×</button></div>{% endfor %}
   {% block conteudo %}{% endblock %}
 </main>
-{# Caixa de confirmação padrão do sistema. Uso: data-confirmar="Pergunta?" num botão ou num formulário
-   (opcional: data-confirmar-botao="Texto do botão"); em JavaScript: confirmar("Pergunta?").then(ok => ...). #}
+{% comment %}Caixa de confirmação padrão do sistema. Uso: data-confirmar="Pergunta?" num botão ou num formulário
+   (opcional: data-confirmar-botao="Texto do botão"); em JavaScript: confirmar("Pergunta?").then(ok => ...).{% endcomment %}
 <dialog class="confirmacao" id="confirmacao" aria-labelledby="confirmacao-titulo" aria-describedby="confirmacao-texto">
   <h2 id="confirmacao-titulo">Confirmar</h2>
   <p id="confirmacao-texto"></p>
