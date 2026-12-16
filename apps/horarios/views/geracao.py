@@ -17,7 +17,7 @@ from django.views.generic import FormView
 from apps.cadastros.choices import ORDEM_TURNO, Turno
 from apps.cadastros.models import SemestreLetivo
 
-from ..forms import ExcecaoDistribuicaoForm, GerarGradeForm, RegraDocenteForm
+from ..forms import ExcecaoDistribuicaoForm, ExcecaoNoturnoForm, GerarGradeForm, RegraDocenteForm
 from ..models import GradeHorario, GradeManual, ProgressoGeracao, RegraExcecao
 from ..services.gerador import GeracaoInviavel, gerar_e_salvar
 from ..services.premissas import OBRIGATORIA, PREMISSAS
@@ -31,6 +31,12 @@ def excecoes_distribuicao(semestre):
             .filter(atribuicao__turma__semestre=semestre)
             .select_related("atribuicao__turma", "atribuicao__disciplina", "atribuicao__professor")
             .order_by("atribuicao__turma__curso__sigla", "atribuicao__turma__etapa", "atribuicao__disciplina__nome"))
+
+
+def excecoes_noturno(semestre):
+    return (RegraExcecao.objects.filter(tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO)
+            .filter(Q(semestre=semestre) | Q(semestre__isnull=True))
+            .select_related("curso", "disciplina").order_by("curso__sigla", "disciplina__etapa", "disciplina__nome"))
 
 
 def regras_docentes(semestre):
@@ -88,6 +94,8 @@ class GerarGradeView(PermissionRequiredMixin, FormView):
             regra_form=regra_form,
             excecao_form=_excecao_form(self.semestre),
             excecoes_distribuicao=excecoes_distribuicao(self.semestre),
+            excecao_noturno_form=_excecao_noturno_form(),
+            excecoes_noturno=excecoes_noturno(self.semestre),
             horarios_por_turno=[(Turno(t).label, por_turno[t]) for t in ORDEM_TURNO if por_turno.get(t)],
             regras_docentes=regras_docentes(self.semestre),
         )
@@ -246,6 +254,37 @@ class ExcecaoDistribuicaoExcluirView(PermissionRequiredMixin, View):
         get_object_or_404(RegraExcecao, pk=pk, tipo=RegraExcecao.Tipo.AULAS_JUNTAS).delete()
         messages.success(request, "Exceção excluída.")
         return redirect(reverse("horarios:gerar") + "#excecoes-distribuicao")
+
+
+def _excecao_noturno_form(data=None):
+    form = ExcecaoNoturnoForm(data)
+    for campo in form.fields.values():  # os campos ficam dentro do formulário de geração
+        campo.widget.attrs["form"] = "form-excecao-noturno"
+    return form
+
+
+class ExcecaoNoturnoCriarView(PermissionRequiredMixin, View):
+    permission_required = "horarios.add_regraexcecao"
+
+    def post(self, request):
+        form = _excecao_noturno_form(request.POST)
+        if form.is_valid():
+            regra = form.criar(SemestreLetivo.atual())
+            alvo = regra.disciplina.nome if regra.disciplina else "todas as disciplinas"
+            messages.success(request, f"Exceção incluída: {regra.curso.sigla} – {alvo} ({regra.descricao}).")
+        else:
+            erros = "; ".join(e for lista in form.errors.values() for e in lista)
+            messages.error(request, f"Exceção não incluída: {erros}")
+        return redirect(reverse("horarios:gerar") + "#excecoes-noturno")
+
+
+class ExcecaoNoturnoExcluirView(PermissionRequiredMixin, View):
+    permission_required = "horarios.delete_regraexcecao"
+
+    def post(self, request, pk):
+        get_object_or_404(RegraExcecao, pk=pk, tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO).delete()
+        messages.success(request, "Exceção excluída.")
+        return redirect(reverse("horarios:gerar") + "#excecoes-noturno")
 
 
 class RegraDocenteExcluirView(PermissionRequiredMixin, View):

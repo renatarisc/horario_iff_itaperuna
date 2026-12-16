@@ -1,0 +1,39 @@
+{# Exceções à premissa "Cursos noturnos: tempos juntos no mesmo dia" (incluída em gerar.html). #}
+<div class="premissa-painel">
+  {% if perms.horarios.add_regraexcecao or excecoes_noturno %}
+  <div class="premissa-painel-topo">
+    {% if perms.horarios.add_regraexcecao %}<button type="button" class="botao secundario pequeno" data-abre="painel-excecao-noturno" aria-expanded="false" aria-controls="painel-excecao-noturno">+ Incluir exceção</button>{% endif %}
+    {% if excecoes_noturno %}<button type="button" class="botao secundario pequeno" data-expande="tabela-excecoes-noturno" aria-expanded="false" aria-controls="tabela-excecoes-noturno"><span class="seta-expandir" aria-hidden="true">▸</span> Ver exceções cadastradas ({{ excecoes_noturno|length }})</button>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if perms.horarios.add_regraexcecao %}
+  <div class="formulario painel-regra" id="painel-excecao-noturno" data-recolhivel hidden>
+    <p class="ajuda">Exceção: os tempos da disciplina podem ficar em dias diferentes (ex.: 2 + 2), em vez de todos
+      na mesma noite. Escolha só o curso para valer em todas as disciplinas dele, ou o curso e uma disciplina.</p>
+    <div class="painel-regra-campos">
+      <div class="campo">{{ excecao_noturno_form.curso.label_tag }} {{ excecao_noturno_form.curso }}</div>
+      <div class="campo">{{ excecao_noturno_form.disciplina.label_tag }} {{ excecao_noturno_form.disciplina }}<div class="helptext">{{ excecao_noturno_form.disciplina.help_text }}</div></div>
+      <div class="campo">{{ excecao_noturno_form.descricao.label_tag }} {{ excecao_noturno_form.descricao }}<div class="helptext">Obrigatório: por que a premissa não se aplica.</div></div>
+    </div>
+    <div class="acoes">
+      <button class="botao" form="form-excecao-noturno">Salvar exceção</button>
+      <button type="button" class="botao secundario" data-fecha="painel-excecao-noturno">Cancelar</button>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if excecoes_noturno %}
+  <table class="tabela compacta" id="tabela-excecoes-noturno" data-recolhivel hidden>
+    <thead><tr><th>Curso</th><th>Disciplina</th><th>Motivo</th><th></th></tr></thead>
+    <tbody>
+    {% for r in excecoes_noturno %}
+      <tr><td>{{ r.curso.sigla }}</td>
+        <td>{% if r.disciplina %}{{ r.disciplina.etapa }}º · {{ r.disciplina.nome }}{% else %}<span class="selo">Todas</span>{% endif %}</td>
+        <td>{{ r.descricao }}{% if not r.ativa %} <em>(inativa)</em>{% endif %}</td>
+        <td class="acoes-linha">{% if perms.horarios.delete_regraexcecao %}<button class="botao secundario pequeno perigo" form="form-excluir-regra" formaction="{% url 'horarios:excecao_noturno_excluir' r.pk %}" data-confirmar="Excluir a exceção de {{ r.curso.sigla }}{% if r.disciplina %} – {{ r.disciplina.nome }}{% endif %}?">Excluir</button>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>

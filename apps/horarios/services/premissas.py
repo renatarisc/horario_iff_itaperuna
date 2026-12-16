@@ -47,7 +47,8 @@ PREMISSAS = [
              "Aulas que a Direção fixou em dia e horário determinados."),
     Premissa("noturno_juntas", "Cursos noturnos: tempos da disciplina juntos no mesmo dia", OBRIGATORIA,
              "Nos cursos noturnos, todos os tempos semanais da disciplina ficam seguidos na mesma noite "
-             "(ex.: 4 h/a → N1 a N4 no mesmo dia). Nunca divididos em dias diferentes."),
+             "(ex.: 4 h/a → N1 a N4 no mesmo dia). Nunca divididos em dias diferentes, salvo exceção cadastrada "
+             "por curso ou por curso e disciplina."),
     Premissa("janelas", "Turmas sem tempo vago (exceto 1 no almoço por semana)", OBRIGATORIA,
              "Nenhum tempo vago entre aulas da turma no dia. Admite-se só 1 por semana, "
              "no horário do almoço (M5 ou T1)."),

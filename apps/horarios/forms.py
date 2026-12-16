@@ -1,7 +1,7 @@
 from django import forms
 
-from apps.cadastros.choices import DiaSemana
-from apps.cadastros.models import Atribuicao, Professor
+from apps.cadastros.choices import DiaSemana, TurnoCurso
+from apps.cadastros.models import Atribuicao, Curso, Disciplina, Professor
 
 from .models import GradeHorario, GradeManual, HorarioAula, RegraExcecao
 from .services.premissas import DESATIVAVEIS
@@ -109,6 +109,47 @@ class ExcecaoDistribuicaoForm(forms.Form):
             f"{a.disciplina.nome} – {a.turma}: {a.disciplina.aulas_semanais} aulas seguidas no mesmo dia")
         return RegraExcecao.objects.create(
             tipo=RegraExcecao.Tipo.AULAS_JUNTAS, semestre=semestre, atribuicao=a, descricao=descricao[:255])
+
+
+class ExcecaoNoturnoForm(forms.Form):
+    """Exceção à premissa "Cursos noturnos: tempos juntos": por curso ou por curso e disciplina, com motivo."""
+
+    curso = forms.ModelChoiceField(queryset=Curso.objects.none(), label="Curso")
+    disciplina = forms.TypedChoiceField(
+        label="Disciplina", required=False, coerce=int, empty_value=None,
+        help_text="Vazio = vale para todas as disciplinas do curso.")
+    descricao = forms.CharField(label="Motivo", max_length=200)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        cursos = Curso.objects.filter(turno=TurnoCurso.NOTURNO).order_by("sigla")
+        self.fields["curso"].queryset = cursos
+        self.fields["curso"].label_from_instance = lambda c: f"{c.sigla} – {c.nome}"
+        grupos = {}
+        for d in Disciplina.objects.filter(curso__in=cursos).select_related("curso").order_by(
+                "curso__sigla", "etapa", "nome"):
+            grupos.setdefault(d.curso.sigla, []).append((d.pk, f"{d.etapa}º · {d.nome} ({d.aulas_semanais} tempos)"))
+        self.fields["disciplina"].choices = [("", "Todas as disciplinas do curso")] + list(grupos.items())
+
+    def clean(self):
+        dados = super().clean()
+        curso, disciplina_id = dados.get("curso"), dados.get("disciplina")
+        dados["disciplina_obj"] = None
+        if curso and disciplina_id:
+            disciplina = Disciplina.objects.filter(pk=disciplina_id).first()
+            if disciplina is None or disciplina.curso_id != curso.pk:
+                self.add_error("disciplina", "A disciplina escolhida não é deste curso.")
+            dados["disciplina_obj"] = disciplina
+        if curso and not self.errors and RegraExcecao.objects.filter(
+                tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO, curso=curso, disciplina=dados["disciplina_obj"]).exists():
+            self.add_error(None, "Já existe exceção cadastrada para este curso/disciplina.")
+        return dados
+
+    def criar(self, semestre):
+        d = self.cleaned_data
+        return RegraExcecao.objects.create(
+            tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO, semestre=semestre, curso=d["curso"],
+            disciplina=d["disciplina_obj"], descricao=d["descricao"][:255])
 
 
 class MoverAulaForm(forms.Form):

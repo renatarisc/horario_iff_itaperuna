@@ -69,7 +69,7 @@
         <p class="ajuda premissas-grupo-descricao">{{ descricao }}</p>
         <ul class="premissas-lista">
         {% for p, marcada in grupo %}
-          <li{% if p.codigo == "regras_docente" %} class="premissa-com-painel" id="regras-docentes"{% elif p.codigo == "distribuicao" %} class="premissa-com-painel" id="excecoes-distribuicao"{% endif %}>
+          <li{% if p.codigo == "regras_docente" %} class="premissa-com-painel" id="regras-docentes"{% elif p.codigo == "distribuicao" %} class="premissa-com-painel" id="excecoes-distribuicao"{% elif p.codigo == "noturno_juntas" %} class="premissa-com-painel" id="excecoes-noturno"{% endif %}>
             <label class="premissa{% if not p.desativavel %} fixa{% endif %}" for="premissa-{{ p.codigo }}">
               <input type="checkbox" id="premissa-{{ p.codigo }}" {% if p.desativavel %}name="premissas" value="{{ p.codigo }}"{% else %}disabled{% endif %} {% if marcada %}checked{% endif %}>
               <span class="premissa-texto">
@@ -77,10 +77,12 @@
                 <span class="ajuda">{{ p.ajuda }}</span>
               </span>
               {% if p.codigo == "regras_docente" %}<span class="selo">{{ regras_docentes|length }} regra{{ regras_docentes|length|pluralize }}</span>{% endif %}
+              {% if p.codigo == "noturno_juntas" and excecoes_noturno %}<span class="selo">{{ excecoes_noturno|length }} exceç{{ excecoes_noturno|length|pluralize:"ão,ões" }}</span>{% endif %}
               {% if p.codigo == "distribuicao" and excecoes_distribuicao %}<span class="selo">{{ excecoes_distribuicao|length }} exceç{{ excecoes_distribuicao|length|pluralize:"ão,ões" }}</span>{% endif %}
             </label>
             {% if p.codigo == "regras_docente" %}{% include "horarios/_regras_docente.html" %}{% endif %}
             {% if p.codigo == "distribuicao" %}{% include "horarios/_excecoes_distribuicao.html" %}{% endif %}
+            {% if p.codigo == "noturno_juntas" %}{% include "horarios/_excecoes_noturno.html" %}{% endif %}
           </li>
         {% endfor %}
         </ul>
@@ -99,6 +101,7 @@
 <form method="post" action="{% url 'horarios:regra_docente_nova' %}" id="form-regra-docente">{% csrf_token %}</form>
 <form method="post" id="form-excluir-regra">{% csrf_token %}</form>
 <form method="post" action="{% url 'horarios:excecao_distribuicao_nova' %}" id="form-excecao-distribuicao">{% csrf_token %}</form>
+<form method="post" action="{% url 'horarios:excecao_noturno_nova' %}" id="form-excecao-noturno">{% csrf_token %}</form>
 
 <dialog class="progresso-geracao" id="progresso-geracao" aria-labelledby="progresso-titulo">
   <h2 id="progresso-titulo">Gerando o horário…</h2>

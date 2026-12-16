@@ -297,3 +297,39 @@ class ExcecaoDistribuicaoTelaTest(TestCase):
         self.assertIn("Ver exceções cadastradas (1)", pagina)
         self.client.post(reverse("horarios:excecao_distribuicao_excluir", args=[regra.pk]))
         self.assertFalse(RegraExcecao.objects.filter(pk=regra.pk).exists())
+
+
+class ExcecaoNoturnoTelaTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from apps.cadastros.choices import TurnoCurso
+
+        call_command("configurar_grupos", stdout=StringIO())
+        cls.diretor = get_user_model().objects.create_user("dir4", password="x")
+        cls.diretor.groups.add(Group.objects.get(name=DIRECAO))
+        cls.sem = f.semestre()
+        cls.t = f.turma(cls.sem, f.curso(TurnoCurso.NOTURNO))
+        cls.a = f.atribuir(cls.t, f.professor(), 4)
+        cls.outro = f.atribuir(f.turma(cls.sem, f.curso(TurnoCurso.NOTURNO)), f.professor(), 4)
+
+    def test_incluir_com_motivo_listar_e_excluir(self):
+        from apps.horarios.models import RegraExcecao
+
+        self.client.force_login(self.diretor)
+        url = reverse("horarios:excecao_noturno_nova")
+        curso = self.t.curso
+        self.client.post(url, {"curso": curso.pk, "disciplina": self.a.disciplina_id})  # sem motivo
+        self.assertFalse(RegraExcecao.objects.filter(tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO).exists())
+        self.client.post(url, {"curso": curso.pk, "disciplina": self.outro.disciplina_id, "descricao": "x"})
+        self.assertFalse(RegraExcecao.objects.filter(tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO).exists())  # disciplina de outro curso
+        self.client.post(url, {"curso": curso.pk, "disciplina": self.a.disciplina_id, "descricao": "Estágio"})
+        self.client.post(url, {"curso": curso.pk, "disciplina": "", "descricao": "Curso modular"})
+        regras = RegraExcecao.objects.filter(tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO)
+        self.assertEqual(regras.count(), 2)
+        pagina = self.client.get(reverse("horarios:gerar")).content.decode()
+        self.assertIn('id="excecoes-noturno"', pagina)
+        self.assertIn("Curso modular", pagina)
+        self.assertIn("Ver exceções cadastradas (2)", pagina)
+        for r in regras:
+            self.client.post(reverse("horarios:excecao_noturno_excluir", args=[r.pk]))
+        self.assertFalse(RegraExcecao.objects.filter(tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO).exists())

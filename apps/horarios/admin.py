@@ -22,7 +22,7 @@ class RegraExcecaoAdmin(admin.ModelAdmin):
     list_filter = ("tipo", "semestre", "ativa")
     search_fields = ("descricao",)
     filter_horizontal = ("horarios",)
-    autocomplete_fields = ("professor", "turma", "laboratorio", "atribuicao")
+    autocomplete_fields = ("professor", "turma", "laboratorio", "atribuicao", "curso", "disciplina")
 
 
 @admin.register(GradeHorario)

@@ -48,6 +48,7 @@ class RegraExcecao(models.Model):
         LABORATORIO_INDISPONIVEL = "LAB", "Laboratório indisponível"
         FIXAR_AULA = "FIX", "Fixar aula em dia/horário"
         AULAS_JUNTAS = "JUN", "Aulas seguidas no mesmo dia (exceção à distribuição)"
+        NOTURNO_SEPARADO = "NOS", "Curso noturno: tempos podem ficar em dias diferentes (exceção)"
 
     tipo = models.CharField(max_length=3, choices=Tipo.choices)
     semestre = models.ForeignKey(
@@ -66,6 +67,10 @@ class RegraExcecao(models.Model):
                                     blank=True, verbose_name="laboratório")
     atribuicao = models.ForeignKey("cadastros.Atribuicao", on_delete=models.CASCADE, null=True,
                                    blank=True, verbose_name="aula a fixar")
+    curso = models.ForeignKey("cadastros.Curso", on_delete=models.CASCADE, null=True, blank=True,
+                              help_text="Exceção por curso (todas as disciplinas do curso).")
+    disciplina = models.ForeignKey("cadastros.Disciplina", on_delete=models.CASCADE, null=True, blank=True,
+                                   help_text="Opcional: restringe a exceção do curso a uma disciplina.")
     descricao = models.CharField("descrição/motivo", max_length=255)
     ativa = models.BooleanField(default=True)
 
@@ -83,6 +88,7 @@ class RegraExcecao(models.Model):
         Tipo.LABORATORIO_INDISPONIVEL: "laboratorio",
         Tipo.FIXAR_AULA: "atribuicao",
         Tipo.AULAS_JUNTAS: "atribuicao",
+        Tipo.NOTURNO_SEPARADO: "curso",
     }
 
     def clean(self):
@@ -91,3 +97,5 @@ class RegraExcecao(models.Model):
             raise ValidationError({campo: "Obrigatório para este tipo de regra."})
         if self.tipo == self.Tipo.FIXAR_AULA and self.dia is None:
             raise ValidationError({"dia": "Informe o dia em que a aula deve ser fixada."})
+        if self.disciplina_id and self.curso_id and self.disciplina.curso_id != self.curso_id:
+            raise ValidationError({"disciplina": "A disciplina não é deste curso."})

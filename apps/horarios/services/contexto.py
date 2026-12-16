@@ -8,6 +8,8 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from django.db.models import Q
+
 from apps.cadastros.choices import DiaSemana, Nivel, TurnoCurso
 from apps.cadastros.models import Atribuicao, PreferenciaTurno, Turma
 from apps.horarios.models import AtividadeLaboratorio, HorarioAula, RegraExcecao
@@ -140,6 +142,14 @@ def _expandir(regra, slots) -> list[Posicao]:
     return [(d, s) for d in dias for s in ids]
 
 
+def _excecoes_noturno(semestre) -> dict[tuple[int, int | None], str]:
+    """Exceções à premissa "noturno_juntas": (curso, disciplina ou None = curso inteiro) -> motivo."""
+    regras = RegraExcecao.objects.filter(tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO, ativa=True,
+                                         curso__isnull=False).filter(
+        Q(semestre=semestre) | Q(semestre__isnull=True))
+    return {(r.curso_id, r.disciplina_id): r.descricao for r in regras}
+
+
 def carregar_contexto(semestre, desativadas=()) -> Contexto:
     desativadas = normalizar_desativadas(desativadas)
     slots, por_turno = _carregar_slots()
@@ -195,13 +205,19 @@ def carregar_contexto(semestre, desativadas=()) -> Contexto:
                 else:
                     ctx.avisos.append(f"{t}: curso integrado sem turno da manhã; a premissa “integrados diurnos "
                                       "começando às 07h30” não se aplica a ela.")
+    excecoes_noturno = _excecoes_noturno(semestre)
     for d in demandas.values():
         curso = cursos.get(d.turma_id)
         if curso is None:
             continue
         cabe = max((len(por_turno.get(t, [])) for t in ctx.turnos_turma.get(d.turma_id, ())), default=0)
         noturno = curso.turno == TurnoCurso.NOTURNO
-        if noturno and ctx.ativa("noturno_juntas") and d.aulas >= 2:
+        excecao = excecoes_noturno.get((curso.id, d.disciplina_id)) or excecoes_noturno.get((curso.id, None))
+        if noturno and ctx.ativa("noturno_juntas") and d.aulas >= 2 and excecao:
+            # Exceção cadastrada (por curso ou por curso e disciplina): os tempos podem ficar em dias diferentes.
+            ctx.avisos.append(f"{d.descricao}: exceção à premissa “tempos juntos nos cursos noturnos” "
+                              f"(motivo: {excecao}); os tempos podem ficar em dias diferentes.")
+        elif noturno and ctx.ativa("noturno_juntas") and d.aulas >= 2:
             # Obrigatória: todos os tempos da disciplina seguidos no mesmo dia.
             if d.aulas <= cabe:
                 ctx.juntas_obrigatorias.add(d.atribuicao_id)

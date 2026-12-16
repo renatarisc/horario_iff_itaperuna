@@ -1,7 +1,8 @@
 from .ajustes import AlternarFixacaoView, MoverAulaView
 from .exportacao import BaixarGradeView
 from .geracao import (
-    ExcecaoDistribuicaoCriarView, ExcecaoDistribuicaoExcluirView, GerarGradeView, ProgressoGeracaoView,
+    ExcecaoDistribuicaoCriarView, ExcecaoDistribuicaoExcluirView, ExcecaoNoturnoCriarView, ExcecaoNoturnoExcluirView,
+    GerarGradeView, ProgressoGeracaoView,
     ExcluirSugestoesView, RegraDocenteCriarView, RegraDocenteExcluirView, SugestoesView,
 )
 from .manual import (
@@ -11,7 +12,8 @@ from .manual import (
 from .grades import ExcluirGradeView, GradeDetailView, GradeListView, PublicarGradeView
 
 __all__ = [
-    "ExcecaoDistribuicaoCriarView", "ExcecaoDistribuicaoExcluirView",
+    "ExcecaoDistribuicaoCriarView", "ExcecaoDistribuicaoExcluirView", "ExcecaoNoturnoCriarView",
+    "ExcecaoNoturnoExcluirView",
     "AlternarFixacaoView", "BaixarGradeView", "ExcluirGradeView", "GerarGradeView", "GradeDetailView",
     "GradeListView", "MoverAulaView", "ProgressoGeracaoView", "PublicarGradeView", "RegraDocenteCriarView", "RegraDocenteExcluirView",
     "ExcluirSugestoesView", "SugestoesView",

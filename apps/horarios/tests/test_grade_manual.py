@@ -124,6 +124,25 @@ class NoturnoJuntasObrigatoriaTest(TestCase):
         self.assertFalse(estado.pode_alocar(d, 0, [n4], False))  # mesmo dia, mas não seguido
         self.assertNotIn(a.pk, carregar_contexto(self.sem, ["noturno_juntas"]).juntas_obrigatorias)
 
+    def test_excecao_por_curso_ou_por_disciplina(self):
+        from apps.horarios.models import RegraExcecao
+        from apps.horarios.services.contexto import carregar_contexto
+
+        a = f.atribuir(self.t, f.professor(), 4)
+        b = f.atribuir(self.t, f.professor(), 4)
+        regra = RegraExcecao.objects.create(tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO, semestre=self.sem,
+                                            curso=self.t.curso, disciplina=a.disciplina, descricao="Pedido do NDE")
+        ctx = carregar_contexto(self.sem)
+        self.assertNotIn(a.pk, ctx.juntas_obrigatorias)
+        self.assertIn(b.pk, ctx.juntas_obrigatorias)
+        self.assertTrue(any("Pedido do NDE" in x for x in ctx.avisos))
+        regra.disciplina = None  # curso inteiro
+        regra.save()
+        ctx = carregar_contexto(self.sem)
+        self.assertFalse({a.pk, b.pk} & ctx.juntas_obrigatorias)
+        grade = gerar_e_salvar(self.sem, "x", tentativas=5, semente=3)
+        self.assertNotIn("noturno_juntas", [v.regra for v in validar_grade(grade)])
+
     def test_grade_manual_separada_prevalece(self):
         a = f.atribuir(self.t, f.professor(), 4)
         gm = GradeManual.objects.create(semestre=self.sem, nome="m")
