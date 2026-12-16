@@ -16,7 +16,8 @@ HORARIOS = [
     ("T", 4, time(15, 20), time(16, 10), True),   # intervalo 14h50–15h20
     ("T", 5, time(16, 10), time(17, 0), False),
     ("T", 6, time(17, 0), time(17, 50), False),
-    # Noite conforme o levantamento: a 1ª aula tem 40 min (18h10–18h50). Conferir com a Direção.
+    # Noite conforme o levantamento inicial. Os horários oficiais (N1 18h10–19h00, N2 19h00–19h50,
+    # intervalo 19h50–20h10) são gravados pela migração 0013.
     ("N", 1, time(18, 10), time(18, 50), False),
     ("N", 2, time(18, 50), time(19, 40), False),
     ("N", 3, time(20, 10), time(21, 0), True),    # intervalo 19h40–20h10
