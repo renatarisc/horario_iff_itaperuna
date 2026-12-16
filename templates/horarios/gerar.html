@@ -131,6 +131,23 @@
   form.addEventListener("change", atualizarResumo);
   atualizarResumo();
 
+  // Exceção dos cursos noturnos: a combo de disciplinas mostra só as do curso escolhido.
+  const comboCurso = document.querySelector("select[name=curso][form=form-excecao-noturno]");
+  const comboDisciplina = document.querySelector("select[name=disciplina][form=form-excecao-noturno]");
+  if (comboCurso && comboDisciplina) {
+    const opcoes = [...comboDisciplina.querySelectorAll("option[data-curso]")];
+    function filtrarDisciplinas() {
+      const escolhida = comboDisciplina.value;
+      opcoes.forEach(o => o.remove());
+      opcoes.filter(o => o.dataset.curso === comboCurso.value).forEach(o => comboDisciplina.append(o));
+      comboDisciplina.value = opcoes.some(o => o.value === escolhida && o.dataset.curso === comboCurso.value)
+        ? escolhida : "";
+      comboDisciplina.disabled = !comboCurso.value;
+    }
+    comboCurso.addEventListener("change", filtrarDisciplinas);
+    filtrarDisciplinas();
+  }
+
   // Cartões de premissa com painel (regras por docente, exceções da distribuição):
   // formulário e tabela ficam recolhidos e abrem pelos botões.
   // Recolhido, o cartão ocupa uma coluna; com algo aberto, ocupa a largura toda.

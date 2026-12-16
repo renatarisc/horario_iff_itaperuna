@@ -111,12 +111,25 @@ class ExcecaoDistribuicaoForm(forms.Form):
             tipo=RegraExcecao.Tipo.AULAS_JUNTAS, semestre=semestre, atribuicao=a, descricao=descricao[:255])
 
 
+class SelectDisciplinaPorCurso(forms.Select):
+    """Combo de disciplinas com o curso de cada uma (data-curso), para a tela filtrar pelo curso escolhido."""
+
+    curso_de: dict = {}
+
+    def create_option(self, name, value, *args, **kwargs):
+        opcao = super().create_option(name, value, *args, **kwargs)
+        curso = self.curso_de.get(value)
+        if curso:
+            opcao["attrs"]["data-curso"] = curso
+        return opcao
+
+
 class ExcecaoNoturnoForm(forms.Form):
     """Exceção à premissa "Cursos noturnos: tempos juntos": por curso ou por curso e disciplina, com motivo."""
 
     curso = forms.ModelChoiceField(queryset=Curso.objects.none(), label="Curso")
     disciplina = forms.TypedChoiceField(
-        label="Disciplina", required=False, coerce=int, empty_value=None,
+        label="Disciplina", required=False, coerce=int, empty_value=None, widget=SelectDisciplinaPorCurso,
         help_text="Vazio = vale para todas as disciplinas do curso.")
     descricao = forms.CharField(label="Motivo", max_length=200)
 
@@ -125,11 +138,10 @@ class ExcecaoNoturnoForm(forms.Form):
         cursos = Curso.objects.filter(turno=TurnoCurso.NOTURNO).order_by("sigla")
         self.fields["curso"].queryset = cursos
         self.fields["curso"].label_from_instance = lambda c: f"{c.sigla} – {c.nome}"
-        grupos = {}
-        for d in Disciplina.objects.filter(curso__in=cursos).select_related("curso").order_by(
-                "curso__sigla", "etapa", "nome"):
-            grupos.setdefault(d.curso.sigla, []).append((d.pk, f"{d.etapa}º · {d.nome} ({d.aulas_semanais} tempos)"))
-        self.fields["disciplina"].choices = [("", "Todas as disciplinas do curso")] + list(grupos.items())
+        disciplinas = list(Disciplina.objects.filter(curso__in=cursos).order_by("curso__sigla", "etapa", "nome"))
+        self.fields["disciplina"].choices = [("", "Todas as disciplinas do curso")] + [
+            (d.pk, f"{d.etapa}º · {d.nome} ({d.aulas_semanais} tempos)") for d in disciplinas]
+        self.fields["disciplina"].widget.curso_de = {d.pk: d.curso_id for d in disciplinas}
 
     def clean(self):
         dados = super().clean()
