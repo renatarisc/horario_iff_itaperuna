@@ -339,3 +339,49 @@ class BuscaAmpliadaTest(TestCase):
         pagina = self.client.get(f"/horarios/{g.pk}/").content.decode()
         self.assertIn("Premissa afrouxada: " + g.rotulos_afrouxadas[0], pagina)
         self.assertIn("0 pontos de quebra", pagina)
+
+
+class IntegradoDiurnoTest(TestCase):
+    """Premissa "integrado_dia": aula nos 5 dias, no mínimo 4 tempos por dia, começando às 07h30."""
+
+    def setUp(self):
+        from apps.cadastros.choices import Nivel
+
+        self.sem = f.semestre()
+        self.curso = f.curso(TurnoCurso.INTEGRAL, nivel=Nivel.TECNICO_INTEGRADO)
+        self.t = f.turma(self.sem, self.curso)
+
+    def _atribuir(self, cargas):
+        for aulas in cargas:
+            p = f.professor()
+            f.preferencias(p, self.sem, f.TODOS_MANHA_TARDE)
+            f.atribuir(self.t, p, aulas)
+
+    def test_todos_os_dias_com_4_tempos_comecando_as_0730(self):
+        self._atribuir([4, 4, 4, 4, 2, 2, 2])  # 22 tempos
+        grade = gerar_e_salvar(self.sem, "integrado", tentativas=10, semente=3)
+        por_dia = Counter(dia for dia, _ in chaves(grade))
+        self.assertEqual(sorted(por_dia), list(range(5)))
+        self.assertTrue(all(n >= 4 for n in por_dia.values()), por_dia)
+        for dia in range(5):
+            self.assertIn((dia, "M1"), chaves(grade), f"dia {dia} não começa às 07h30")
+        self.assertEqual([v for v in validar_grade(grade) if v.nivel == ERRO], [])
+
+    def test_turma_com_menos_de_20_tempos_nem_gera(self):
+        from apps.horarios.services.gerador import GeracaoInviavel
+
+        self._atribuir([4, 4, 4])
+        with self.assertRaises(GeracaoInviavel) as erro:
+            gerar_e_salvar(self.sem, "integrado", tentativas=1, semente=1)
+        self.assertIn("no mínimo 20", str(erro.exception))
+
+    def test_grade_sem_aula_as_0730_e_erro(self):
+        from apps.horarios.models import GradeHorario
+
+        self._atribuir([4, 4, 4, 4, 4])
+        grade = gerar_e_salvar(self.sem, "integrado", tentativas=10, semente=3)
+        aula = grade.aulas.get(dia=0, horario__turno=Turno.MANHA, horario__ordem=1)
+        aula.horario = HorarioAula.objects.get(turno=Turno.TARDE, ordem=6)
+        aula.save()
+        regras = {v.regra for v in validar_grade(GradeHorario.objects.get(pk=grade.pk)) if v.nivel == ERRO}
+        self.assertIn("integrado_dia", regras)

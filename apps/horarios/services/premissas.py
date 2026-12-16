@@ -51,6 +51,10 @@ PREMISSAS = [
     Premissa("janelas", "Turmas sem tempo vago (exceto 1 no almoço por semana)", OBRIGATORIA,
              "Nenhum tempo vago entre aulas da turma no dia. Admite-se só 1 por semana, "
              "no horário do almoço (M5 ou T1)."),
+    Premissa("integrado_dia", "Integrados diurnos: aula todos os dias, mínimo de 4 tempos, começando às 07h30",
+             OBRIGATORIA,
+             "Toda turma de curso técnico integrado diurno tem aula nos 5 dias da semana, com no mínimo "
+             "4 tempos por dia, e o dia sempre começa no 1º tempo da manhã (07h30)."),
     Premissa("atividades_lab", "Atividades extras em laboratórios", OBRIGATORIA,
              "O laboratório fica indisponível para aulas nos horários das atividades extras cadastradas."),
     # Por último no grupo: o cartão dela traz a tabela de regras cadastradas.

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from apps.cadastros.choices import ORDEM_TURNO, DiaSemana
 
-from .contexto import DIAS, Contexto, Demanda, Slot
+from .contexto import DIAS, MIN_TEMPOS_INTEGRADO, Contexto, Demanda, Slot
 
 # Aulas entre as quais não há tempo de almoço (12h10 → 12h20).
 CHAVES_SEM_ALMOCO = frozenset({"M5", "T1"})
@@ -30,6 +30,7 @@ PESO_TRES_TEMPOS_SEPARADOS = 25       # 3 h/a: preferir os 3 seguidos no mesmo d
 PESO_JUNTAS_SEPARADAS = 40            # exceção "aulas seguidas no mesmo dia" não cumprida
 PESO_QUEBRA = 1000                    # quebra de premissa afrouxada (só nas sugestões de horário)
 PESO_TEMPO_VAGO = 60                  # tempo vago na turma (regra obrigatória, verificada no fim)
+PESO_INTEGRADO_DIA = 50               # integrado diurno: dia com menos de 4 tempos ou sem aula às 07h30
 
 
 class Codigo:
@@ -210,6 +211,11 @@ class Estado:
                 custo += PESO_AULA_APOS_17H
             if ativa("intervalo") and i > 0 and s.apos_intervalo:
                 custo += PESO_BLOCO_CRUZA_INTERVALO
+        if ativa("integrado_dia") and d.turma_id in self.ctx.integrados_diurnos:
+            # Negativo: favorece o 1º tempo da manhã e os dias que ainda não têm o mínimo de tempos.
+            novos = {s.id for s in slots}
+            custo += PESO_INTEGRADO_DIA * (self.deficit_integrado(d.turma_id, dia, novos)
+                                           - self.deficit_integrado(d.turma_id, dia))
         if ativa("janelas"):
             custo += PESO_JANELA_TURMA * self._janelas_antes(d.turma_id, dia, slots[0])
             antes = len(self.tempos_vagos(d.turma_id, dia))
@@ -311,6 +317,45 @@ class Estado:
         turmas = {t for (t, _dia, _s) in self.ocup_turma}
         excedentes = {t: self.vagos_excedentes_turma(t) for t in turmas}
         return {t: v for t, v in excedentes.items() if v}
+
+    # ------------------------------------------------------------------ integrados diurnos
+    def primeiro_tempo(self) -> Slot | None:
+        """1º tempo da manhã (07h30)."""
+        seq = self.ctx.slots_por_turno.get("M") or []
+        return seq[0] if seq else None
+
+    def aulas_turma_dia(self, turma_id: int, dia: int, extras: set[int] = frozenset()) -> int:
+        return sum(1 for t in self.ctx.turnos_turma.get(turma_id, ()) for s in self.ctx.slots_por_turno.get(t, [])
+                   if s.id in extras or (turma_id, dia, s.id) in self.ocup_turma)
+
+    def deficit_integrado(self, turma_id: int, dia: int, extras: set[int] = frozenset()) -> int:
+        """Quanto falta no dia para a premissa "integrado_dia": tempos abaixo do mínimo + 1 se não há aula às 07h30."""
+        if turma_id not in self.ctx.integrados_diurnos:
+            return 0
+        m1 = self.primeiro_tempo()
+        sem_inicio = m1 is not None and m1.id not in extras and (turma_id, dia, m1.id) not in self.ocup_turma
+        return max(MIN_TEMPOS_INTEGRADO - self.aulas_turma_dia(turma_id, dia, extras), 0) + sem_inicio
+
+    def dias_integrado_irregulares(self, turma_id: int) -> list[tuple[int, int, bool]]:
+        """(dia, tempos no dia, começa às 07h30?) dos dias que descumprem a premissa "integrado_dia"."""
+        if turma_id not in self.ctx.integrados_diurnos or not self.ctx.ativa("integrado_dia"):
+            return []
+        m1 = self.primeiro_tempo()
+        return [(dia, self.aulas_turma_dia(turma_id, dia), (turma_id, dia, m1.id) in self.ocup_turma)
+                for dia in DIAS if self.deficit_integrado(turma_id, dia)]
+
+    def integrados_irregulares(self) -> dict[int, list[tuple[int, int, bool]]]:
+        if not self.ctx.ativa("integrado_dia"):
+            return {}
+        irregulares = {t: self.dias_integrado_irregulares(t) for t in self.ctx.integrados_diurnos}
+        return {t: v for t, v in irregulares.items() if v}
+
+    def problemas_turma(self, turma_id: int) -> int:
+        """Tempos vagos não permitidos + o que falta para a premissa dos integrados diurnos (usado na compactação)."""
+        total = len(self.vagos_excedentes_turma(turma_id)) if self.ctx.ativa("janelas") else 0
+        if self.ctx.ativa("integrado_dia"):
+            total += sum(self.deficit_integrado(turma_id, dia) for dia in DIAS)
+        return total
 
     def _janelas_antes(self, turma_id: int, dia: int, slot: Slot) -> int:
         """Quantos tempos livres a turma teria antes desta aula no dia (incentiva aulas compactas)."""
@@ -513,6 +558,31 @@ def avaliar_tempos_vagos(estado: Estado) -> list[Ocorrencia]:
     return ocorrencias
 
 
+def avaliar_integrados(estado: Estado) -> list[Ocorrencia]:
+    """Turmas integradas diurnas sem aula todos os dias, com menos de 4 tempos ou sem começar às 07h30."""
+    nome_dia = dict(DiaSemana.choices)
+    m1 = estado.primeiro_tempo()
+    ocorrencias = []
+    for turma_id, dias in sorted(estado.integrados_irregulares().items(),
+                                 key=lambda t: estado.ctx.nome_turma.get(t[0], "")):
+        partes = []
+        for dia, n, comeca in dias:
+            falta = []
+            if n < MIN_TEMPOS_INTEGRADO:
+                falta.append(f"{n} tempo(s)" if n else "sem aula")
+            if n and not comeca:
+                falta.append("não começa às 07h30")
+            partes.append(f"{nome_dia[dia]} ({', '.join(falta)})")
+        posicoes = tuple((dia, m1.id) for dia, _n, comeca in dias if not comeca)
+        ocorrencias.append(Ocorrencia(
+            "integrado_dia", PESO_INTEGRADO_DIA * len(dias),
+            f"{estado.ctx.nome_turma.get(turma_id)}: integrado diurno fora da regra em {'; '.join(partes)}. "
+            f"Exige-se aula nos 5 dias, no mínimo {MIN_TEMPOS_INTEGRADO} tempos por dia, começando às 07h30.",
+            turma_id=turma_id, posicoes=posicoes,
+        ))
+    return ocorrencias
+
+
 @dataclass(frozen=True)
 class Quebra:
     """Ponto em que uma sugestão de horário descumpre uma premissa afrouxada."""
@@ -577,6 +647,9 @@ def listar_quebras(estado: Estado, premissas, fixacoes_falhas=()) -> list[Quebra
     if "janelas" in premissas:
         quebras += [Quebra("janelas", o.mensagem.split(" Só é admitido")[0], turma_id=o.turma_id,
                            posicoes=o.posicoes) for o in avaliar_tempos_vagos(estado)]
+    if "integrado_dia" in premissas:
+        quebras += [Quebra("integrado_dia", o.mensagem.split(" Exige-se")[0], turma_id=o.turma_id,
+                           posicoes=o.posicoes) for o in avaliar_integrados(estado)]
     if "fixacoes" in premissas:
         quebras += [Quebra("fixacoes", f) for f in fixacoes_falhas]
     return quebras

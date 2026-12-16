@@ -17,10 +17,12 @@ def semestre():
     return SemestreLetivo.objects.create(ano=2030, semestre=1, ativo=True)
 
 
-def curso(turno=TurnoCurso.INTEGRAL):
+def curso(turno=TurnoCurso.INTEGRAL, nivel=Nivel.TECNICO_CONCOMITANTE):
+    """Curso técnico diurno genérico. Integrado (nivel=TECNICO_INTEGRADO) só nos testes da premissa
+    "integrado_dia", que exige ao menos 20 tempos semanais por turma."""
     n = _n()
     tipo = TipoEtapa.PERIODO if turno == TurnoCurso.NOTURNO else TipoEtapa.ANO
-    return Curso.objects.create(nome=f"Curso {n}", sigla=f"C{n}", nivel=Nivel.TECNICO_INTEGRADO,
+    return Curso.objects.create(nome=f"Curso {n}", sigla=f"C{n}", nivel=nivel,
                                 turno=turno, tipo_etapa=tipo, quantidade_etapas=3)
 
 

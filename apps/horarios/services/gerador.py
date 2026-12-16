@@ -13,8 +13,8 @@ Estratégia (heurística gulosa com várias tentativas):
    2 + 1; se um bloco de 2 não couber, vira 2 aulas avulsas.
 4. Reparo: para cada aula que ainda não coube, tenta tirar do lugar a(s) aula(s)
    que ocupam uma posição e realocá-las em outro ponto válido.
-5. Compactação: tenta eliminar tempos vagos das turmas movendo aulas da própria
-   turma para o tempo vago.
+5. Compactação: tenta eliminar tempos vagos das turmas (e, nos integrados diurnos,
+   dias sem aula às 07h30 ou com menos de 4 tempos) movendo aulas da própria turma.
 6. Repete com ordens diferentes e fica com a melhor tentativa
    (menos aulas pendentes; depois, menos tempos vagos; depois, menor penalidade).
 
@@ -36,7 +36,7 @@ from apps.horarios.models import Aula, GradeHorario
 
 from .contexto import DIAS, Contexto, Demanda, Fixacao, carregar_contexto
 from .premissas import OBRIGATORIA, POR_CODIGO, PREMISSAS, rotulos
-from .restricoes import Estado, avaliar_tempos_vagos, diagnosticar, listar_quebras
+from .restricoes import Estado, avaliar_integrados, avaliar_tempos_vagos, diagnosticar, listar_quebras
 
 
 PASSADAS_REPARO = 3
@@ -70,16 +70,19 @@ class ResultadoGeracao:
     quebras: list = field(default_factory=list)  # só nas sugestões (premissas afrouxadas)
     relaxadas: tuple = ()
     tres_partidos: list = field(default_factory=list)  # disciplinas de 3 tempos com aulas do dia separadas
+    integrados: list = field(default_factory=list)  # turmas integradas diurnas fora da premissa "integrado_dia"
 
     @property
     def pontuacao(self):
-        return (len(self.pendencias) + len(self.fixacoes_falhas) + len(self.tres_partidos), self.tempos_vagos,
+        return (len(self.pendencias) + len(self.fixacoes_falhas) + len(self.tres_partidos),
+                self.tempos_vagos + len(self.integrados),
                 len(self.quebras),
                 self.penalidade)
 
     @property
     def viola_obrigatorias(self) -> bool:
-        return bool(self.pendencias or self.tempos_vagos or self.fixacoes_falhas or self.tres_partidos)
+        return bool(self.pendencias or self.tempos_vagos or self.fixacoes_falhas or self.tres_partidos
+                    or self.integrados)
 
 
 def dividir_em_blocos(d: Demanda, ja_alocadas: int = 0, ja_lab: int = 0, juntas: bool = False) -> list[Bloco]:
@@ -266,13 +269,15 @@ def _finalizar(ctx: Contexto, estado: Estado, pendentes: list, log: list[str], n
     if "noturno_juntas" not in ctx.relaxadas:
         partidos += [f"{d.descricao}: os tempos não ficaram juntos no mesmo dia (curso noturno)."
                      for d, _pos in estado.noturnas_partidas()]
+    integrados = [] if "integrado_dia" in ctx.relaxadas else [o.mensagem for o in avaliar_integrados(estado)]
     return ResultadoGeracao(estado, pendencias, estado.penalidade_total(), numero, log, vagos, pendentes, falhas,
-                            quebras, tres_partidos=partidos)
+                            quebras, tres_partidos=partidos, integrados=integrados)
 
 
 def _preencher_vago(ctx: Contexto, estado: Estado, turma_id: int, dia: int, slot) -> bool:
-    """Move para o tempo vago a aula da turma que mais reduz os tempos vagos não permitidos."""
-    antes = len(estado.vagos_excedentes_turma(turma_id))
+    """Move para o tempo livre a aula da turma que mais reduz os problemas da turma
+    (tempos vagos não permitidos e, nos integrados diurnos, dias fora da premissa "integrado_dia")."""
+    antes = estado.problemas_turma(turma_id)
     melhor = None
     candidatas = [a for a in estado.alocacoes
                   if a.demanda.turma_id == turma_id and not a.fixada and not estado.partiria_sequencia(a)]
@@ -283,7 +288,7 @@ def _preencher_vago(ctx: Contexto, estado: Estado, turma_id: int, dia: int, slot
         if estado.pode_alocar(a.demanda, dia, [slot], usa_lab):
             custo = estado.penalidade(a.demanda, dia, [slot], usa_lab)
             nova = estado.alocar(a.demanda, dia, [slot], usa_lab)[0]
-            depois = len(estado.vagos_excedentes_turma(turma_id))
+            depois = estado.problemas_turma(turma_id)
             estado.desalocar(nova)
             if depois < antes and (melhor is None or (depois, custo) < melhor[0]):
                 melhor = ((depois, custo), a)
@@ -330,15 +335,29 @@ def _reduzir_quebras(ctx: Contexto, estado: Estado):
             estado.alocar(a.demanda, a.dia, [origem], usa_lab)
 
 
+def _alvos_integrado(estado: Estado, turma_id: int, dias) -> list:
+    """Tempos livres a preencher num dia irregular de integrado diurno: 07h30 primeiro, depois os demais em ordem."""
+    m1 = estado.primeiro_tempo()
+    alvos = []
+    for dia, _n, comeca in dias:
+        livres = [s for s in estado.dia_da_turma(turma_id, dia) if (turma_id, dia, s.id) not in estado.ocup_turma]
+        if not comeca:
+            alvos.append((dia, m1))
+        alvos += [(dia, s) for s in livres if s.id != m1.id]
+    return alvos
+
+
 def _compactar(ctx: Contexto, estado: Estado):
-    """Tenta eliminar os tempos vagos não permitidos das turmas."""
+    """Tenta eliminar os tempos vagos não permitidos das turmas e os dias fora da premissa dos integrados."""
     for _ in range(PASSADAS_COMPACTACAO):
-        excedentes = estado.vagos_excedentes()
-        if not excedentes:
+        alvos = {t: list(v) for t, v in estado.vagos_excedentes().items()}
+        for turma_id, dias in estado.integrados_irregulares().items():
+            alvos.setdefault(turma_id, []).extend(_alvos_integrado(estado, turma_id, dias))
+        if not alvos:
             return
         melhorou = False
-        for turma_id, vagos in excedentes.items():
-            for dia, slot in vagos:
+        for turma_id, posicoes in alvos.items():
+            for dia, slot in posicoes:
                 if (turma_id, dia, slot.id) not in estado.ocup_turma:
                     melhorou |= _preencher_vago(ctx, estado, turma_id, dia, slot)
         if not melhorou:
@@ -370,6 +389,7 @@ def gerar(ctx: Contexto, tentativas: int = 20, semente: int | None = None,
         f"tempos vagos não permitidos: {melhor.tempos_vagos}; penalidade: {melhor.penalidade}.",
     ]
     melhor.log += [o.mensagem for o in avaliar_tempos_vagos(melhor.estado)]
+    melhor.log += melhor.integrados
     return melhor
 
 
@@ -427,6 +447,7 @@ def _motivos(ctx: Contexto, r: ResultadoGeracao) -> list[str]:
                        + diagnosticar(r.estado, b.demanda, b.usa_lab))
     motivos += [o.mensagem for o in avaliar_tempos_vagos(r.estado)]
     motivos += r.tres_partidos
+    motivos += r.integrados
     return motivos
 
 

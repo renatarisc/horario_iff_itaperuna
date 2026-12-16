@@ -8,8 +8,8 @@ from apps.cadastros.choices import MIN_TURNOS_PREFERENCIA, DiaSemana
 from apps.cadastros.models import Professor
 from apps.horarios.models import Aula, GradeHorario
 
-from .contexto import Contexto, carregar_contexto
-from .restricoes import Estado, Impedimento, avaliar_desejaveis, avaliar_tempos_vagos
+from .contexto import DIAS, MIN_TEMPOS_INTEGRADO, Contexto, carregar_contexto
+from .restricoes import Estado, Impedimento, avaliar_desejaveis, avaliar_integrados, avaliar_tempos_vagos
 
 ERRO = "erro"
 AVISO = "aviso"
@@ -82,6 +82,7 @@ def validar_grade(grade: GradeHorario) -> list[Violacao]:
                                                      if a.demanda.atribuicao_id == d.atribuicao_id)))
 
     violacoes += [Violacao.de(ERRO, o) for o in avaliar_tempos_vagos(estado)]
+    violacoes += [Violacao.de(ERRO, o) for o in avaliar_integrados(estado)]
     violacoes += [Violacao(ERRO, "noturno_juntas", f"{d.descricao}: tempos separados (curso noturno: devem ficar "
                                                    "juntos no mesmo dia).", turma_id=d.turma_id, posicoes=pos)
                   for d, pos in estado.noturnas_partidas()]
@@ -93,6 +94,17 @@ def validar_grade(grade: GradeHorario) -> list[Violacao]:
 def validar_cadastros(ctx: Contexto) -> list[Violacao]:
     """Regras que não dependem da grade: carga horária e preferências."""
     violacoes = []
+    aulas_por_turma = Counter()
+    for d in ctx.demandas.values():
+        aulas_por_turma[d.turma_id] += d.aulas
+    minimo = MIN_TEMPOS_INTEGRADO * len(DIAS)
+    for turma_id in sorted(ctx.integrados_diurnos, key=lambda t: ctx.nome_turma.get(t, "")):
+        if aulas_por_turma[turma_id] < minimo:
+            violacoes.append(Violacao(
+                ERRO, "integrado_dia",
+                f"{ctx.nome_turma.get(turma_id)}: {aulas_por_turma[turma_id]} tempo(s) semanais com docente; "
+                f"integrado diurno precisa de no mínimo {minimo} ({MIN_TEMPOS_INTEGRADO} por dia nos 5 dias).",
+                turma_id=turma_id))
     aulas_por_prof = Counter()
     for d in ctx.demandas.values():
         aulas_por_prof[d.professor_id] += d.aulas

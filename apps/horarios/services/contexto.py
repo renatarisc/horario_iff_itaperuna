@@ -17,6 +17,11 @@ from .premissas import normalizar_desativadas
 DIAS = [d.value for d in DiaSemana]
 MIN_AULAS_JUNTAS = 4  # exceção "aulas seguidas no mesmo dia" vale para disciplinas de 4 tempos ou mais
 NIVEIS_SUPERIORES = frozenset({Nivel.GRADUACAO, Nivel.POS_GRADUACAO})
+MIN_TEMPOS_INTEGRADO = 4  # premissa "integrado_dia": tempos mínimos por dia nas turmas integradas diurnas
+
+
+def integrado_diurno(curso) -> bool:
+    return curso.nivel == Nivel.TECNICO_INTEGRADO and curso.turno != TurnoCurso.NOTURNO
 
 
 def separa_em_dias(curso) -> bool:
@@ -90,6 +95,9 @@ class Contexto:
     juntas_obrigatorias: set[int] = field(default_factory=set)
     # Premissas afrouxadas ao buscar sugestões: viram penalidade alta em vez de impedimento.
     relaxadas: frozenset = frozenset()
+    # Turmas de cursos técnicos integrados diurnos (premissa "integrado_dia"): aula nos 5 dias,
+    # pelo menos MIN_TEMPOS_INTEGRADO por dia, começando no 1º tempo da manhã (07h30).
+    integrados_diurnos: set[int] = field(default_factory=set)
 
     def ativa(self, premissa: str) -> bool:
         return premissa not in self.desativadas
@@ -179,6 +187,14 @@ def carregar_contexto(semestre, desativadas=()) -> Contexto:
         desativadas=desativadas,
     )
     cursos = {t.id: t.curso for t in turmas}
+    if ctx.ativa("integrado_dia"):
+        for t in turmas:
+            if integrado_diurno(t.curso):
+                if "M" in ctx.turnos_turma[t.id] and por_turno.get("M"):
+                    ctx.integrados_diurnos.add(t.id)
+                else:
+                    ctx.avisos.append(f"{t}: curso integrado sem turno da manhã; a premissa “integrados diurnos "
+                                      "começando às 07h30” não se aplica a ela.")
     for d in demandas.values():
         curso = cursos.get(d.turma_id)
         if curso is None:
