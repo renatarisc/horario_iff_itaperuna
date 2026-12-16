@@ -333,3 +333,28 @@ class ExcecaoNoturnoTelaTest(TestCase):
         for r in regras:
             self.client.post(reverse("horarios:excecao_noturno_excluir", args=[r.pk]))
         self.assertFalse(RegraExcecao.objects.filter(tipo=RegraExcecao.Tipo.NOTURNO_SEPARADO).exists())
+
+
+class ExcluirHorarioNaListaTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from apps.horarios.models import GradeHorario
+
+        call_command("configurar_grupos", stdout=StringIO())
+        cls.diretor = get_user_model().objects.create_user("dir5", password="x")
+        cls.diretor.groups.add(Group.objects.get(name=DIRECAO))
+        sem = f.semestre()
+        cls.rascunho = GradeHorario.objects.create(semestre=sem, nome="rascunho")
+        cls.publicada = GradeHorario.objects.create(semestre=sem, nome="oficial",
+                                                    status=GradeHorario.Status.PUBLICADO)
+
+    def test_botao_excluir_so_nos_rascunhos(self):
+        from apps.horarios.models import GradeHorario
+
+        self.client.force_login(self.diretor)
+        pagina = self.client.get(reverse("horarios:lista")).content.decode()
+        self.assertIn(reverse("horarios:excluir", args=[self.rascunho.pk]), pagina)
+        self.assertNotIn(reverse("horarios:excluir", args=[self.publicada.pk]), pagina)
+        resp = self.client.post(reverse("horarios:excluir", args=[self.rascunho.pk]))
+        self.assertRedirects(resp, reverse("horarios:lista"))
+        self.assertFalse(GradeHorario.objects.filter(pk=self.rascunho.pk).exists())

@@ -12,8 +12,15 @@
       <td>{% if g.publicada %}<span class="selo ok">Publicada</span>{% else %}Rascunho{% endif %}
         {% if g.sugestao %}<span class="selo aviso" title="Quebra premissa(s) obrigatória(s)">Sugestão</span>{% endif %}</td>
       <td>{{ g.penalidade }}</td><td>{{ g.criado_por|default:"–" }}</td><td>{{ g.criado_em|date:"d/m/Y H:i" }}</td>
-      <td><a class="botao secundario pequeno" href="{% url 'horarios:baixar' g.pk %}">Baixar .xlsx</a></td></tr>
+      <td class="acoes-linha"><a class="botao secundario pequeno" href="{% url 'horarios:baixar' g.pk %}">Baixar .xlsx</a>
+        {% if perms.horarios.delete_gradehorario and not g.publicada %}<button class="botao secundario pequeno perigo" form="form-excluir-grade" formaction="{% url 'horarios:excluir' g.pk %}" data-confirmar="Excluir o horário “{{ g.nome }}”? Esta ação não pode ser desfeita.">Excluir</button>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="7">Nenhum horário gerado.</td></tr>{% endfor %}
   </tbody>
 </table>
+<form method="post" id="form-excluir-grade">{% csrf_token %}</form>
+<script>
+document.querySelectorAll("button[data-confirmar]").forEach(b => b.addEventListener("click", e => {
+  if (!confirm(b.dataset.confirmar)) e.preventDefault();
+}));
+</script>
 {% endblock %}
