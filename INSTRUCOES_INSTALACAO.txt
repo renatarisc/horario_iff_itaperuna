@@ -1,0 +1,175 @@
+﻿=====================================================================
+  TEACHER CLOCK - HORÁRIOS IFF ITAPERUNA
+  Como instalar e rodar o sistema em outro computador (Windows)
+=====================================================================
+
+O zip já traz o banco de dados (db.sqlite3) com todos os dados atuais:
+cursos, turmas, docentes, horários gerados, usuários e senhas.
+Basta preparar o Python e iniciar o sistema.
+
+
+---------------------------------------------------------------------
+1. ANTES DE COMEÇAR (só na primeira vez)
+---------------------------------------------------------------------
+
+a) Instale o Python 3.10 ou mais novo:
+   https://www.python.org/downloads/
+
+   IMPORTANTE: na primeira tela da instalação, marque a opção
+   "Add python.exe to PATH".
+
+b) O computador precisa de internet na primeira instalação
+   (para baixar as bibliotecas do sistema).
+
+c) Opcional: instale o VS Code (https://code.visualstudio.com/)
+   e, dentro dele, a extensão "Python" (da Microsoft).
+
+
+---------------------------------------------------------------------
+2. DESCOMPACTAR
+---------------------------------------------------------------------
+
+a) Clique com o botão direito no arquivo .zip > "Extrair tudo...".
+   Escolha uma pasta fácil, por exemplo:  C:\Projetos
+
+b) Vai aparecer a pasta  C:\Projetos\horario_iff_itaperuna
+   Dentro dela estão o manage.py, o db.sqlite3 e as pastas apps,
+   templates, static etc.
+
+c) Se dentro dela existir uma pasta "venv" ou um arquivo ".env"
+   vindos de outro computador, apague os dois.
+
+
+---------------------------------------------------------------------
+3. ABRIR O TERMINAL NA PASTA DO PROJETO
+---------------------------------------------------------------------
+
+Opção A - pelo VS Code:
+   File > Open Folder... > escolha a pasta horario_iff_itaperuna
+   Depois: Terminal > New Terminal
+
+Opção B - pelo Windows:
+   Abra a pasta horario_iff_itaperuna no Explorador de Arquivos,
+   clique na barra de endereço, digite  powershell  e tecle Enter.
+
+Confira o Python digitando:
+
+   python --version
+
+Deve aparecer "Python 3.10" ou um número maior.
+
+
+---------------------------------------------------------------------
+4. INSTALAR (só na primeira vez)
+---------------------------------------------------------------------
+
+Digite os comandos abaixo, UM DE CADA VEZ, esperando cada um terminar:
+
+   python -m venv venv
+
+   venv\Scripts\python.exe -m pip install -r requirements.txt
+
+   copy .env.dev.example .env
+
+   venv\Scripts\python.exe manage.py migrate
+
+   venv\Scripts\python.exe manage.py configurar_grupos
+
+O que cada um faz:
+   - venv ............... cria o ambiente do Python só deste projeto;
+   - pip install ........ baixa as bibliotecas (leva alguns minutos);
+   - copy ............... cria o arquivo de configuração .env;
+   - migrate ............ atualiza o banco, se precisar (não apaga dados);
+   - configurar_grupos .. acerta as permissões de Direção, Coordenação etc.
+
+NÃO rode o comando "popular_exemplo": ele mistura dados fictícios
+com os dados reais do banco.
+
+Não é preciso criar usuário: os usuários e as senhas são os mesmos
+do computador de origem.
+
+
+---------------------------------------------------------------------
+5. INICIAR O SISTEMA (todas as vezes)
+---------------------------------------------------------------------
+
+No terminal, dentro da pasta do projeto:
+
+   venv\Scripts\python.exe manage.py runserver
+
+Deixe essa janela aberta e acesse no navegador:
+
+   http://127.0.0.1:8000
+
+(com "http", NÃO "https")
+
+Pelo VS Code também dá para iniciar assim: aba "Run and Debug"
+(Ctrl+Shift+D) > escolha "Django: runserver" > clique no botão verde.
+Se o VS Code perguntar qual Python usar, escolha
+.\venv\Scripts\python.exe
+
+Para PARAR o sistema: clique na janela do terminal e tecle Ctrl+C.
+
+
+---------------------------------------------------------------------
+6. CUIDADOS COM OS DADOS
+---------------------------------------------------------------------
+
+- Todos os dados ficam no arquivo db.sqlite3. Antes de mudanças
+  grandes (importar planilhas, gerar horários novos), faça uma cópia
+  dele com o sistema parado, por exemplo: db.sqlite3.bak-2026-12-16
+
+- Se usar o sistema nos dois computadores, os dados NÃO se juntam
+  sozinhos. Escolha um computador como "principal" e leve sempre o
+  db.sqlite3 mais recente (com o sistema parado) de um para o outro.
+
+- Não envie o arquivo .env nem o db.sqlite3 por e-mail ou links
+  públicos: o banco tem dados pessoais e as senhas (criptografadas)
+  dos usuários.
+
+
+---------------------------------------------------------------------
+7. PROBLEMAS COMUNS
+---------------------------------------------------------------------
+
+"'python' não é reconhecido..." ou abre a Microsoft Store
+   O Python não foi instalado ou ficou fora do PATH. Reinstale
+   marcando "Add python.exe to PATH" e abra o terminal de novo.
+
+"O sistema não pode encontrar o caminho especificado" /
+"venv\Scripts\python.exe não é reconhecido"
+   Falta criar o venv (python -m venv venv) ou o terminal não está
+   na pasta do projeto (a pasta onde está o manage.py).
+
+"No Python at 'C:\...\python.exe'"
+   A pasta venv veio de outro computador. Apague a pasta venv e
+   rode de novo os comandos do passo 4.
+
+"SECRET_KEY not found"
+   Falta o arquivo .env. Rode:  copy .env.dev.example .env
+
+"No module named 'psycopg'"
+   O .env foi copiado do .env.example (que é para servidor).
+   Apague o .env e rode:  copy .env.dev.example .env
+
+"Bad Request (400)" ou o navegador troca para https:// e não abre
+   Use o .env.dev.example (passo 4), limpe o cache do navegador e
+   abra  http://127.0.0.1:8000
+
+"No module named 'django'" ou "No module named 'decouple'"
+   As bibliotecas não foram instaladas. Rode de novo:
+   venv\Scripts\python.exe -m pip install -r requirements.txt
+
+"...Activate.ps1 não pode ser carregado... execução de scripts
+foi desabilitada"
+   Não é preciso ativar o venv. Use os comandos exatamente como
+   estão acima (começando com venv\Scripts\python.exe).
+
+"Error: That port is already in use"
+   O sistema já está rodando em outra janela. Use a que já está
+   aberta, ou feche-a com Ctrl+C e inicie de novo.
+
+Esqueceu a senha de acesso:
+   venv\Scripts\python.exe manage.py changepassword NOME_DO_USUARIO
+
+Se aparecer outro erro, copie a mensagem completa do terminal e envie.
