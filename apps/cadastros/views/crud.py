@@ -62,6 +62,10 @@ class IndiceCadastrosView(View):
         for c in CADASTROS:
             if request.user.has_perm(c.perm("view")):
                 grupos.setdefault(c.grupo, []).append(c)
+        if request.user.has_perm("relatorios.change_configuracaorelatorio"):
+            grupos.setdefault("Relatórios", []).append({
+                "titulo": "Cabeçalho e rodapé", "url": reverse("cadastros:cabecalho_rodape"),
+                "descricao": "Nome da instituição, logo e data/hora nos relatórios impressos e planilhas"})
         if not grupos:
             raise PermissionDenied
         return render(request, "cadastros/indice.html", {"grupos": grupos.items()})

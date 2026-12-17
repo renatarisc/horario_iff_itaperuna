@@ -9,7 +9,7 @@
     <h2>{{ grupo }}</h2>
     <nav class="menu-cartao">
     {% for c in itens %}
-      <a class="menu-item" href="{% url 'cadastros:lista' c.slug %}">
+      <a class="menu-item" href="{% if c.url %}{{ c.url }}{% else %}{% url 'cadastros:lista' c.slug %}{% endif %}">
         <span class="menu-texto"><strong>{{ c.titulo }}</strong>{% if c.descricao %}<small>{{ c.descricao }}</small>{% endif %}</span>
         <span class="menu-seta" aria-hidden="true">›</span>
       </a>

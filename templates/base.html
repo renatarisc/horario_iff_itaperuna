@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#28372C">
   <link rel="icon" type="image/png" href="{% static 'img/teacher-clock-favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'img/teacher-clock-apple-touch-icon.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=teacher-clock-64">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=teacher-clock-65">
 </head>
 <body>
 {% if user.is_authenticated %}
@@ -54,7 +54,16 @@
 {% endif %}
 <main>
   {% for m in messages %}<div class="msg msg-{{ m.tags }}" role="status"><span>{{ m }}</span><button type="button" class="msg-fechar" aria-label="Fechar aviso" title="Fechar">×</button></div>{% endfor %}
+  {% if relatorio_impresso %}{% with cab=config_relatorio.cabecalho %}
+  {% comment %}Na impressão, a tabela repete os espaços do cabeçalho e do rodapé em todas as páginas.{% endcomment %}
+  <table class="moldura-impressao"><thead><tr><td><div class="espaco-impressao{% if cab.logo %} com-logo{% elif cab.nome or cab.data_hora %} com-faixa{% endif %}"></div></td></tr></thead>
+  <tbody><tr><td>{% endwith %}{% endif %}
   {% block conteudo %}{% endblock %}
+  {% if relatorio_impresso %}{% with cab=config_relatorio.cabecalho rod=config_relatorio.rodape %}</td></tr></tbody>
+  <tfoot><tr><td><div class="espaco-impressao{% if rod.logo %} com-logo{% elif rod.nome or rod.data_hora %} com-faixa{% endif %}"></div></td></tr></tfoot></table>
+  <div class="impressao-fixa impressao-fixa-topo">{% include "relatorios/_cabecalho_impressao.html" with itens=cab classe="cabecalho" %}</div>
+  <div class="impressao-fixa impressao-fixa-base">{% include "relatorios/_cabecalho_impressao.html" with itens=rod classe="rodape" %}</div>
+  {% endwith %}{% endif %}
 </main>
 {% comment %}Caixa de confirmação padrão do sistema. Uso: data-confirmar="Pergunta?" num botão ou num formulário
    (opcional: data-confirmar-botao="Texto do botão"); em JavaScript: confirmar("Pergunta?").then(ok => ...).{% endcomment %}

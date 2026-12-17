@@ -22,6 +22,7 @@ PERMISSOES = {
     # Monta e ajusta o horário, cadastra exceções e publica.
     DIRECAO: _todas("cadastros", _CADASTROS) + _todas("horarios", _HORARIOS) + [
         "contas.view_usuario",
+        "relatorios.view_configuracaorelatorio", "relatorios.change_configuracaorelatorio",
     ],
     # Mantém os dados do seu curso e consulta horários.
     COORDENACAO: (

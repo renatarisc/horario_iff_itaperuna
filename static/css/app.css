@@ -650,3 +650,39 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 /* Copiar horário gerado para manual: turmas em colunas */
 .copiar-turmas > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .25rem 1rem; margin: .4rem 0; }
 .copiar-turmas label { font-weight: normal; display: flex; gap: .4rem; align-items: center; }
+
+/* ---- Cabeçalho e rodapé dos relatórios (Cadastros › Cabeçalho e rodapé) ---- */
+.impressao-faixa { display: flex; align-items: center; gap: .8rem; font-size: 10pt; color: #222; }
+.impressao-faixa .impressao-nome { flex: 1; font-weight: 600; }
+.impressao-faixa .impressao-data { white-space: nowrap; font-size: 9pt; color: #555; }
+.impressao-logo { max-height: 16mm; max-width: 45mm; object-fit: contain; }
+.impressao-cabecalho { border-bottom: 1px solid #bbb; padding-bottom: 2mm; }
+.impressao-rodape { border-top: 1px solid #bbb; padding-top: 2mm; }
+/* Na tela, a moldura some e o conteúdo segue normal. */
+.moldura-impressao, .moldura-impressao > thead, .moldura-impressao > tbody, .moldura-impressao > tfoot,
+.moldura-impressao > * > tr, .moldura-impressao > * > tr > td { display: contents; }
+.espaco-impressao, .impressao-fixa { display: none; }
+@media print {
+  /* Margem zero: o navegador deixa de imprimir o endereço da página e a data no topo e no rodapé. */
+  @page { margin: 0; }
+  main { padding: 0 10mm !important; }
+  .msg { display: none !important; }
+  table.moldura-impressao { display: table; width: 100%; border-collapse: collapse; }
+  .moldura-impressao > thead { display: table-header-group; }
+  .moldura-impressao > tbody { display: table-row-group; }
+  .moldura-impressao > tfoot { display: table-footer-group; }
+  .moldura-impressao > * > tr { display: table-row; }
+  .moldura-impressao > * > tr > td { display: table-cell; padding: 0; }
+  .espaco-impressao { display: block; height: 8mm; }
+  .espaco-impressao.com-faixa { height: 15mm; }
+  .espaco-impressao.com-logo { height: 25mm; }
+  .impressao-fixa { display: block; position: fixed; left: 0; right: 0; padding: 0 10mm; background: #fff; }
+  .impressao-fixa-topo { top: 5mm; }
+  .impressao-fixa-base { bottom: 5mm; }
+}
+/* Tela de configuração */
+.config-grupo { border: 1px solid var(--borda); border-radius: 10px; padding: .6rem 1rem .2rem; margin: 0 0 1rem; }
+.config-grupo legend { font-weight: 700; padding: 0 .4rem; }
+.config-logo-atual img { max-height: 60px; max-width: 220px; border: 1px solid var(--borda); border-radius: 6px; padding: 4px; background: #fff; margin-bottom: .5rem; }
+.config-previa { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 1rem 1.5rem; max-width: 50rem; }
+.config-previa-corpo { color: var(--suave); text-align: center; padding: 2rem 0; font-style: italic; }

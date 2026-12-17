@@ -1,0 +1,88 @@
+from io import BytesIO, StringIO
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import TestCase
+from django.urls import reverse
+from openpyxl import load_workbook
+
+from apps.contas.grupos import DIRECAO, PROFESSOR
+from apps.horarios.services.exportacao import exportar_grade
+from apps.horarios.services.gerador import gerar_e_salvar
+from apps.horarios.tests import fabrica as f
+from apps.relatorios.models import ConfiguracaoRelatorio
+
+PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+       b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82")
+
+
+class CabecalhoRodapeTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("configurar_grupos", stdout=StringIO())
+        U = get_user_model()
+        cls.diretor = U.objects.create_user("dir-cab", password="x")
+        cls.diretor.groups.add(Group.objects.get(name=DIRECAO))
+        cls.professor = U.objects.create_user("prof-cab", password="x")
+        cls.professor.groups.add(Group.objects.get(name=PROFESSOR))
+        sem = f.semestre()
+        cls.t = f.turma(sem, f.curso())
+        p = f.professor()
+        f.preferencias(p, sem, f.TODOS_MANHA_TARDE)
+        f.atribuir(cls.t, p, 2)
+        cls.grade = gerar_e_salvar(sem, "g", tentativas=1, semente=1)
+
+    def _salvar(self, **dados):
+        base = {"nome_instituicao": "IFF – Campus Itaperuna", "local_nome": "CAB", "local_logo": "CAB",
+                "exibir_data_hora": "on", "local_data_hora": "ROD"}
+        base.update(dados)
+        return self.client.post(reverse("cadastros:cabecalho_rodape"), {k: v for k, v in base.items() if v is not None})
+
+    def test_configura_e_aparece_no_relatorio_sem_endereco(self):
+        self.client.force_login(self.diretor)
+        indice = self.client.get(reverse("cadastros:indice")).content.decode()
+        self.assertIn(reverse("cadastros:cabecalho_rodape"), indice)
+        resp = self._salvar(arquivo_logo=SimpleUploadedFile("logo.png", PNG, "image/png"))
+        self.assertRedirects(resp, reverse("cadastros:cabecalho_rodape"))
+        config = ConfiguracaoRelatorio.atual()
+        self.assertEqual(config.logo_tipo, "image/png")
+        pagina = self.client.get(reverse("relatorios:turma", args=[self.grade.pk, self.t.pk])).content.decode()
+        topo = pagina[pagina.index("impressao-fixa-topo"):pagina.index("impressao-fixa-base")]
+        base = pagina[pagina.index("impressao-fixa-base"):]
+        base = base[:base.index("</main>")]
+        self.assertIn("IFF – Campus Itaperuna", topo)
+        self.assertIn("data:image/png;base64,", topo)
+        self.assertNotIn("Gerado em", topo)
+        self.assertIn("Gerado em", base)
+        self.assertNotIn("http", topo + base)  # nunca o endereço do sistema
+        self.assertNotIn("impressao-fixa", self.client.get(reverse("horarios:lista")).content.decode())
+
+    def test_sem_data_hora_e_remover_logo(self):
+        self.client.force_login(self.diretor)
+        self._salvar(arquivo_logo=SimpleUploadedFile("logo.png", PNG, "image/png"))
+        self._salvar(exibir_data_hora=None, remover_logo="on", local_nome="ROD")
+        config = ConfiguracaoRelatorio.atual()
+        self.assertFalse(config.logo)
+        self.assertEqual(config.cabecalho, {"nome": "", "logo": "", "data_hora": False})
+        self.assertEqual(config.rodape["nome"], "IFF – Campus Itaperuna")
+        self.assertFalse(config.rodape["data_hora"])
+
+    def test_logo_invalida_e_permissao(self):
+        self.client.force_login(self.diretor)
+        resp = self._salvar(arquivo_logo=SimpleUploadedFile("x.png", b"<script>alert(1)</script>", "image/png"))
+        self.assertContains(resp, "Formato não reconhecido")
+        self.client.force_login(self.professor)
+        self.assertEqual(self.client.get(reverse("cadastros:cabecalho_rodape")).status_code, 403)
+
+    def test_planilha_recebe_nome_e_data(self):
+        config = ConfiguracaoRelatorio.atual()
+        config.nome_instituicao, config.local_nome = "IFF & Cia", "AMB"
+        config.save()
+        wb = load_workbook(BytesIO(exportar_grade(self.grade)))
+        ws = wb.worksheets[0]
+        self.assertEqual(ws.oddHeader.center.text, "IFF && Cia")
+        self.assertEqual(ws.oddFooter.center.text, "IFF && Cia")
+        self.assertTrue(ws.oddFooter.right.text.startswith("Gerado em"))
+        self.assertFalse(ws.oddHeader.right.text)

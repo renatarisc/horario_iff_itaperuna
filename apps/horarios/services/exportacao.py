@@ -9,6 +9,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from django.utils import timezone
+
 from apps.cadastros.choices import DiaSemana
 from apps.horarios.models import AtividadeLaboratorio, Aula, HorarioAula
 
@@ -54,6 +56,24 @@ def _larguras(ws):
     ws.column_dimensions["A"].width = 14
     for i in range(2, len(DIAS) + 2):
         ws.column_dimensions[get_column_letter(i)].width = 30
+
+
+def _cabecalho_rodape(wb):
+    """Nome da instituição e data/hora de geração no cabeçalho/rodapé de impressão de cada aba
+    (conforme Cadastros › Cabeçalho e rodapé). O endereço do sistema não entra."""
+    from apps.relatorios.models import ConfiguracaoRelatorio, Local
+
+    config = ConfiguracaoRelatorio.atual()
+    gerado = f"Gerado em {timezone.localtime():%d/%m/%Y %H:%M}"
+    for ws in wb.worksheets:
+        for onde, faixa in ((Local.CABECALHO, ws.oddHeader), (Local.RODAPE, ws.oddFooter)):
+            itens = config.itens(onde)
+            if itens["nome"]:
+                faixa.center.text = itens["nome"].replace("&", "&&")
+                faixa.center.size = 10
+            if itens["data_hora"]:
+                faixa.right.text = gerado
+                faixa.right.size = 8
 
 
 def exportar_grade(grade) -> bytes:
@@ -125,6 +145,7 @@ def exportar_grade(grade) -> bytes:
             linha = _bloco(ws, linha, str(k), [h for h in horarios if h.turno in usados_turnos], celulas)
         _larguras(ws)
 
+    _cabecalho_rodape(wb)
     buf = BytesIO()
     wb.save(buf)
     return buf.getvalue()

@@ -13,6 +13,7 @@ urlpatterns = [
     path("matrizes/<int:pk>/componentes/", views.MatrizComponentesView.as_view(), name="matriz_componentes"),
     # Substitui a lista genérica de "preferências de turno" por um quadro dia × turno.
     path("preferencias-turno/", views.PreferenciasTurnoView.as_view(), name="preferencias_turno"),
+    path("cabecalho-rodape/", views.ConfiguracaoRelatorioView.as_view(), name="cabecalho_rodape"),
     path("", views.IndiceCadastrosView.as_view(), name="indice"),
     path("<slug:slug>/", views.ListaView.as_view(), name="lista"),
     path("<slug:slug>/novo/", views.FormularioView.as_view(), name="novo"),
