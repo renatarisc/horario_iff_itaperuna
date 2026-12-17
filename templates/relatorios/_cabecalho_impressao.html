@@ -1,8 +1,10 @@
-{% comment %}Cabeçalho ou rodapé dos relatórios impressos. Recebe `itens` (config.cabecalho/config.rodape) e `classe`.{% endcomment %}
-{% if itens.nome or itens.logo or itens.data_hora %}
+{% load static %}{% comment %}Cabeçalho ou rodapé dos relatórios impressos. Recebe `itens` (config.cabecalho/config.rodape) e `classe`.{% endcomment %}
+{% if itens.nome or itens.logo or itens.data_hora or itens.creditos %}
 <div class="impressao-faixa impressao-{{ classe }}">
+  {% if itens.creditos == "ESQ" %}{% include "relatorios/_creditos.html" %}{% endif %}
   {% if itens.logo %}<img class="impressao-logo" src="{{ itens.logo }}" alt="">{% endif %}
   <span class="impressao-nome">{{ itens.nome }}</span>
   {% if itens.data_hora %}<span class="impressao-data">Gerado em {% now "d/m/Y H:i" %}</span>{% endif %}
+  {% if itens.creditos == "DIR" %}{% include "relatorios/_creditos.html" %}{% endif %}
 </div>
 {% endif %}

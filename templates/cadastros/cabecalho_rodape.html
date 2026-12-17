@@ -6,48 +6,75 @@
 <h1>Cabeçalho e rodapé dos relatórios</h1>
 <p class="ajuda">Aparecem em todas as páginas dos relatórios impressos (horário da turma, do curso, do docente, dos laboratórios…)
   e no cabeçalho/rodapé de impressão das planilhas .xlsx. O endereço do sistema não é exibido.</p>
-<div class="cartao destaque formulario">
-  <form method="post" enctype="multipart/form-data">{% csrf_token %}
-    {% if form.non_field_errors %}<ul class="lista erro">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-    <fieldset class="config-grupo">
-      <legend>Instituição</legend>
+
+<form method="post" enctype="multipart/form-data" class="config-relatorio">{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="lista erro">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+  <section class="cartao config-secao">
+    <h2>Instituição</h2>
+    <div class="config-linha">
       {% include "cadastros/_campo.html" with campo=form.nome_instituicao %}
       {% include "cadastros/_campo.html" with campo=form.local_nome %}
-    </fieldset>
-    <fieldset class="config-grupo">
-      <legend>Logo</legend>
-      {% if config.logo %}<div class="config-logo-atual"><img src="{{ config.logo_data_uri }}" alt="Logo atual"></div>
-        {% include "cadastros/_campo.html" with campo=form.remover_logo %}{% endif %}
-      {% include "cadastros/_campo.html" with campo=form.arquivo_logo %}
+    </div>
+  </section>
+
+  <section class="cartao config-secao">
+    <h2>Logo da instituição</h2>
+    <div class="config-linha">
+      <div>
+        {% if config.logo %}
+          <div class="config-logo-atual"><img src="{{ config.logo_data_uri }}" alt="Logo atual"></div>
+          {% include "cadastros/_campo.html" with campo=form.remover_logo %}
+        {% else %}<p class="ajuda">Nenhuma logo enviada.</p>{% endif %}
+        {% include "cadastros/_campo.html" with campo=form.arquivo_logo %}
+      </div>
       {% include "cadastros/_campo.html" with campo=form.local_logo %}
-    </fieldset>
-    <fieldset class="config-grupo">
-      <legend>Data e hora de geração</legend>
+    </div>
+  </section>
+
+  <section class="cartao config-secao">
+    <h2>Data e hora de geração</h2>
+    <div class="config-linha">
       {% include "cadastros/_campo.html" with campo=form.exibir_data_hora %}
       {% include "cadastros/_campo.html" with campo=form.local_data_hora %}
-    </fieldset>
-    <div class="acoes">
-      <button class="botao">Salvar</button>
-      <a class="botao secundario" href="{% url 'cadastros:indice' %}">Cancelar</a>
     </div>
-  </form>
-</div>
+  </section>
 
-<h2>Prévia</h2>
-<div class="config-previa">
-  {% include "relatorios/_cabecalho_impressao.html" with itens=config.cabecalho classe="cabecalho" %}
-  <div class="config-previa-corpo">Conteúdo do relatório</div>
-  {% include "relatorios/_cabecalho_impressao.html" with itens=config.rodape classe="rodape" %}
-</div>
-<p class="ajuda">A prévia mostra o que está salvo. Para conferir de verdade, abra um relatório e use <strong>Imprimir</strong>.</p>
+  <section class="cartao config-secao">
+    <h2>Créditos da ferramenta</h2>
+    <div class="config-linha config-linha-3">
+      {% include "cadastros/_campo.html" with campo=form.exibir_creditos %}
+      {% include "cadastros/_campo.html" with campo=form.local_creditos %}
+      {% include "cadastros/_campo.html" with campo=form.lado_creditos %}
+    </div>
+  </section>
+
+  <div class="acoes">
+    <button class="botao">Salvar</button>
+    <a class="botao secundario" href="{% url 'cadastros:indice' %}">Cancelar</a>
+  </div>
+</form>
+
+<section class="cartao config-secao">
+  <h2>Prévia</h2>
+  <div class="config-previa">
+    {% include "relatorios/_cabecalho_impressao.html" with itens=config.cabecalho classe="cabecalho" %}
+    <div class="config-previa-corpo">Conteúdo do relatório</div>
+    {% include "relatorios/_cabecalho_impressao.html" with itens=config.rodape classe="rodape" %}
+  </div>
+  <p class="ajuda">A prévia mostra o que está salvo. Para conferir de verdade, abra um relatório e use <strong>Imprimir</strong>.</p>
+</section>
 <script>
-  // "Onde exibir a data e hora" só faz sentido com a opção marcada.
+  // As opções de "onde exibir" só valem com a caixa correspondente marcada.
   (function () {
-    var marcar = document.querySelector("input[name=exibir_data_hora]");
-    var onde = document.querySelector("select[name=local_data_hora]");
-    function atualizar() { onde.disabled = !marcar.checked; }
-    marcar.addEventListener("change", atualizar);
-    atualizar();
+    [["exibir_data_hora", ["local_data_hora"]], ["exibir_creditos", ["local_creditos", "lado_creditos"]]].forEach(function (par) {
+      var marcar = document.querySelector("input[name=" + par[0] + "]");
+      function atualizar() {
+        par[1].forEach(function (n) { document.querySelector("select[name=" + n + "]").disabled = !marcar.checked; });
+      }
+      marcar.addEventListener("change", atualizar);
+      atualizar();
+    });
   })();
 </script>
 {% endblock %}

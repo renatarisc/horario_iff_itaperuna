@@ -11,6 +11,11 @@ class Local(models.TextChoices):
     AMBOS = "AMB", "Cabeçalho e rodapé"
 
 
+class Lado(models.TextChoices):
+    ESQUERDA = "ESQ", "À esquerda"
+    DIREITA = "DIR", "À direita"
+
+
 class ConfiguracaoRelatorio(models.Model):
     """Cabeçalho e rodapé dos relatórios impressos e das planilhas exportadas (registro único).
 
@@ -29,6 +34,11 @@ class ConfiguracaoRelatorio(models.Model):
         "onde exibir a data e hora", max_length=3, blank=True, default=Local.RODAPE,
         choices=[(Local.CABECALHO, Local.CABECALHO.label), (Local.RODAPE, Local.RODAPE.label),
                  (Local.AMBOS, Local.AMBOS.label)])
+    exibir_creditos = models.BooleanField("exibir os créditos da ferramenta (Teacher Clock)", default=False)
+    local_creditos = models.CharField(
+        "onde exibir os créditos", max_length=3, default=Local.RODAPE,
+        choices=[(Local.CABECALHO, Local.CABECALHO.label), (Local.RODAPE, Local.RODAPE.label)])
+    lado_creditos = models.CharField("lado dos créditos", max_length=3, choices=Lado.choices, default=Lado.DIREITA)
     atualizado_em = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -59,6 +69,8 @@ class ConfiguracaoRelatorio(models.Model):
             "nome": self.nome_instituicao if self.nome_instituicao and self._em(self.local_nome, onde) else "",
             "logo": self.logo_data_uri if self._em(self.local_logo, onde) else "",
             "data_hora": self.exibir_data_hora and self._em(self.local_data_hora, onde),
+            # "ESQ" ou "DIR" quando os créditos do Teacher Clock ficam nesta faixa.
+            "creditos": self.lado_creditos if self.exibir_creditos and self.local_creditos == onde else "",
         }
 
     @cached_property

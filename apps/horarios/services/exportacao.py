@@ -71,8 +71,14 @@ def _cabecalho_rodape(wb):
             if itens["nome"]:
                 faixa.center.text = itens["nome"].replace("&", "&&")
                 faixa.center.size = 10
-            if itens["data_hora"]:
-                faixa.right.text = gerado
+            direita = [gerado] if itens["data_hora"] else []
+            if itens["creditos"] == "DIR":
+                direita.append("Teacher Clock")
+            elif itens["creditos"] == "ESQ":
+                faixa.left.text = "Teacher Clock"
+                faixa.left.size = 8
+            if direita:
+                faixa.right.text = " · ".join(direita)
                 faixa.right.size = 8
 
 

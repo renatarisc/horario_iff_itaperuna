@@ -62,10 +62,10 @@ class CabecalhoRodapeTest(TestCase):
     def test_sem_data_hora_e_remover_logo(self):
         self.client.force_login(self.diretor)
         self._salvar(arquivo_logo=SimpleUploadedFile("logo.png", PNG, "image/png"))
-        self._salvar(exibir_data_hora=None, remover_logo="on", local_nome="ROD")
+        self._salvar(exibir_data_hora=None, local_data_hora=None, remover_logo="on", local_nome="ROD")
         config = ConfiguracaoRelatorio.atual()
         self.assertFalse(config.logo)
-        self.assertEqual(config.cabecalho, {"nome": "", "logo": "", "data_hora": False})
+        self.assertEqual(config.cabecalho, {"nome": "", "logo": "", "data_hora": False, "creditos": ""})
         self.assertEqual(config.rodape["nome"], "IFF – Campus Itaperuna")
         self.assertFalse(config.rodape["data_hora"])
 
@@ -86,3 +86,20 @@ class CabecalhoRodapeTest(TestCase):
         self.assertEqual(ws.oddFooter.center.text, "IFF && Cia")
         self.assertTrue(ws.oddFooter.right.text.startswith("Gerado em"))
         self.assertFalse(ws.oddHeader.right.text)
+
+    def test_creditos_no_lado_escolhido_e_sem_cadeado_na_impressao(self):
+        self.client.force_login(self.diretor)
+        self._salvar(exibir_creditos="on", local_creditos="CAB", lado_creditos="ESQ")
+        config = ConfiguracaoRelatorio.atual()
+        self.assertEqual(config.cabecalho["creditos"], "ESQ")
+        self.assertEqual(config.rodape["creditos"], "")
+        pagina = self.client.get(reverse("relatorios:turma", args=[self.grade.pk, self.t.pk])).content.decode()
+        topo = pagina[pagina.index("impressao-fixa-topo"):pagina.index("impressao-fixa-base")]
+        self.assertLess(topo.index("Teacher Clock"), topo.index("IFF – Campus Itaperuna"))  # à esquerda
+        wb = load_workbook(BytesIO(exportar_grade(self.grade)))
+        self.assertEqual(wb.worksheets[0].oddHeader.left.text, "Teacher Clock")
+        self._salvar(exibir_creditos="on", local_creditos="ROD", lado_creditos="DIR")
+        rodape = load_workbook(BytesIO(exportar_grade(self.grade))).worksheets[0].oddFooter.right.text
+        self.assertTrue(rodape.startswith("Gerado em") and rodape.endswith("· Teacher Clock"))
+        css = open("static/css/app.css", encoding="utf-8").read()
+        self.assertRegex(css, r"@media print \{[^}]*\.aula\.fixada strong::after \{ content: none")

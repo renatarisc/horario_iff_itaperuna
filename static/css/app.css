@@ -681,8 +681,25 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   .impressao-fixa-base { bottom: 5mm; }
 }
 /* Tela de configuração */
-.config-grupo { border: 1px solid var(--borda); border-radius: 10px; padding: .6rem 1rem .2rem; margin: 0 0 1rem; }
-.config-grupo legend { font-weight: 700; padding: 0 .4rem; }
+.config-relatorio { max-width: 60rem; }
+.config-secao { max-width: 60rem; }
+.config-secao h2 { font-size: 1.05rem; margin: .2rem 0 .8rem; border-left: 4px solid var(--amarelo); padding-left: .55rem; }
+.config-linha { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .5rem 1.5rem; align-items: start; }
+.config-linha-3 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+.config-linha > * { min-width: 0; }
+.config-secao .campo { margin-bottom: .6rem; }
+.config-secao .campo > label { display: block; font-weight: 600; margin-bottom: .25rem; }
+.config-secao .campo > label.inline { display: inline-flex; gap: .45rem; align-items: center; margin-top: 1.6rem; }
+.config-secao input[type=text], .config-secao select { width: 100%; max-width: none; }
+.config-secao input[type=file] { max-width: 100%; }
+.config-secao select:disabled { opacity: .55; }
 .config-logo-atual img { max-height: 60px; max-width: 220px; border: 1px solid var(--borda); border-radius: 6px; padding: 4px; background: #fff; margin-bottom: .5rem; }
+@media (max-width: 700px) { .config-linha, .config-linha-3 { grid-template-columns: 1fr; } .config-secao .campo > label.inline { margin-top: 0; } }
 .config-previa { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 1rem 1.5rem; max-width: 50rem; }
 .config-previa-corpo { color: var(--suave); text-align: center; padding: 2rem 0; font-style: italic; }
+.impressao-creditos { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; font-size: 8pt; color: #555; }
+.impressao-creditos img { height: 5mm; width: 5mm; border-radius: 1mm; }
+@media print {
+  /* Sem o cadeado das aulas travadas no papel. */
+  .aula.fixada strong::after { content: none !important; }
+}
