@@ -29,6 +29,7 @@ urlpatterns = [
     path("<int:pk>/baixar/", views.BaixarGradeView.as_view(), name="baixar"),
     path("<int:pk>/publicar/", views.PublicarGradeView.as_view(), name="publicar"),
     path("<int:pk>/excluir/", views.ExcluirGradeView.as_view(), name="excluir"),
+    path("<int:pk>/copiar-manual/", views.CopiarParaManualView.as_view(), name="copiar_manual"),
     path("aula/<int:pk>/mover/", views.MoverAulaView.as_view(), name="mover_aula"),
     path("aula/<int:pk>/fixar/", views.AlternarFixacaoView.as_view(), name="fixar_aula"),
 ]

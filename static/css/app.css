@@ -647,3 +647,6 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .confirmacao h2 { margin: 0 0 .5rem; font-size: 1.15rem; border-left: 4px solid var(--amarelo); padding-left: .55rem; }
 .confirmacao p { margin: 0; line-height: 1.45; }
 .confirmacao .acoes { margin: 1.2rem 0 0; display: flex; justify-content: flex-end; gap: .5rem; }
+/* Copiar horário gerado para manual: turmas em colunas */
+.copiar-turmas > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .25rem 1rem; margin: .4rem 0; }
+.copiar-turmas label { font-weight: normal; display: flex; gap: .4rem; align-items: center; }

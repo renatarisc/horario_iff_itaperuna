@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Copiar para horário manual{% endblock %}
+{% block ajuda %}grade-manual{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'horarios:detalhe' grade.pk %}"><span class="seta" aria-hidden="true">←</span>{{ grade.nome }}</a></div>
+<h1>Copiar para horário manual</h1>
+<p class="ajuda">Cria um <strong>horário manual</strong> com as aulas de <strong>{{ grade.nome }}</strong>, nos mesmos dias,
+  horários e laboratórios. Depois é só ajustar à mão na tela do horário manual e, em <strong>Gerar horário</strong>, usá-lo
+  em “Usar horário manual”. O horário gerado original não muda.</p>
+
+<form method="post" class="formulario cartao">{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="lista erro">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <div class="campo{% if form.nome.errors %} com-erro{% endif %}">
+    {{ form.nome.label_tag }} {{ form.nome }}{{ form.nome.errors }}
+  </div>
+  <div class="campo{% if form.turmas.errors %} com-erro{% endif %}">
+    {{ form.turmas.label_tag }}
+    <div class="acoes">
+      <button type="button" class="botao secundario pequeno" data-marcar-turmas="1">Marcar todas</button>
+      <button type="button" class="botao secundario pequeno" data-marcar-turmas="0">Desmarcar todas</button>
+    </div>
+    <div class="copiar-turmas">{{ form.turmas }}</div>
+    <div class="helptext">{{ form.turmas.help_text }}</div>{{ form.turmas.errors }}
+  </div>
+  <div class="acoes">
+    <button class="botao">Criar horário manual</button>
+    <a class="botao secundario" href="{% url 'horarios:detalhe' grade.pk %}">Cancelar</a>
+  </div>
+</form>
+<script>
+  document.querySelectorAll("[data-marcar-turmas]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("input[name=turmas]").forEach(function (c) { c.checked = b.dataset.marcarTurmas === "1"; });
+    });
+  });
+</script>
+{% endblock %}

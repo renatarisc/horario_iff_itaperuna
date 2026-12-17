@@ -9,9 +9,9 @@ from django.views import View
 
 from apps.cadastros.models import Atribuicao, Curso, SemestreLetivo, Turma
 
-from ..forms import GradeManualForm
-from ..models import AulaManual, GradeManual, HorarioAula
-from ..services.manual import colocar, montar_tela
+from ..forms import CopiarParaManualForm, GradeManualForm
+from ..models import AulaManual, GradeHorario, GradeManual, HorarioAula
+from ..services.manual import colocar, copiar_para_manual, montar_tela
 
 PERMISSAO = "horarios.add_gradehorario"
 
@@ -48,6 +48,29 @@ class GradeManualListaView(PermissionRequiredMixin, View):
                 messages.success(request, f"Horário manual '{grade.nome}' criado. Escolha o curso e a turma.")
                 return redirect("horarios:manual_editar", pk=grade.pk)
         return self.get(request, form=form)
+
+
+class CopiarParaManualView(PermissionRequiredMixin, View):
+    """Cria um horário manual a partir de um horário gerado (para ajustá-lo à mão)."""
+
+    permission_required = PERMISSAO
+
+    def _tela(self, request, grade, form):
+        return render(request, "horarios/copiar_para_manual.html", {"grade": grade, "form": form})
+
+    def get(self, request, pk):
+        grade = get_object_or_404(GradeHorario, pk=pk)
+        return self._tela(request, grade, CopiarParaManualForm(grade=grade))
+
+    def post(self, request, pk):
+        grade = get_object_or_404(GradeHorario, pk=pk)
+        form = CopiarParaManualForm(request.POST, grade=grade)
+        if not form.is_valid():
+            return self._tela(request, grade, form)
+        manual = copiar_para_manual(grade, form.cleaned_data["nome"], request.user, form.cleaned_data["turmas"])
+        messages.success(request, f"Horário manual '{manual.nome}' criado com {manual.aulas.count()} aula(s) "
+                                  f"copiada(s) de '{grade.nome}'. Escolha o curso e a turma para ajustar.")
+        return redirect("horarios:manual_editar", pk=manual.pk)
 
 
 class GradeManualEditarView(PermissionRequiredMixin, View):

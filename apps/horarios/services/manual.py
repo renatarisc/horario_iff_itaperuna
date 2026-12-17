@@ -193,6 +193,24 @@ def _avisos_tres_tempos(colocadas, dia, horario) -> list[str]:
     return avisos
 
 
+def copiar_para_manual(grade_gerada, nome: str, usuario=None, turmas=None) -> GradeManual:
+    """Cria um horário manual com as aulas do horário gerado (todas as turmas, ou só as informadas),
+    nos mesmos dias, horários e laboratórios. O horário gerado não é alterado."""
+    from django.db import transaction
+
+    aulas = grade_gerada.aulas.all()
+    if turmas is not None:
+        aulas = aulas.filter(turma__in=turmas)
+    with transaction.atomic():
+        manual = GradeManual.objects.create(semestre=grade_gerada.semestre, nome=nome, criado_por=usuario)
+        AulaManual.objects.bulk_create([
+            AulaManual(grade=manual, atribuicao_id=a.atribuicao_id, turma_id=a.turma_id, dia=a.dia,
+                       horario_id=a.horario_id, usa_laboratorio=a.laboratorio_id is not None)
+            for a in aulas
+        ])
+    return manual
+
+
 def fixacoes_da_grade_manual(grade: GradeManual) -> list[Fixacao]:
     return [
         Fixacao(a.atribuicao_id, a.dia, [a.horario_id], a.usa_laboratorio,

@@ -358,3 +358,48 @@ class ExcluirHorarioNaListaTest(TestCase):
         resp = self.client.post(reverse("horarios:excluir", args=[self.rascunho.pk]))
         self.assertRedirects(resp, reverse("horarios:lista"))
         self.assertFalse(GradeHorario.objects.filter(pk=self.rascunho.pk).exists())
+
+
+class CopiarParaManualTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("configurar_grupos", stdout=StringIO())
+        cls.diretor = get_user_model().objects.create_user("dir6", password="x")
+        cls.diretor.groups.add(Group.objects.get(name=DIRECAO))
+        cls.sem = f.semestre()
+        c = f.curso()
+        cls.t1, cls.t2 = f.turma(cls.sem, c), f.turma(cls.sem, c)
+        lab = f.laboratorio()
+        for t in (cls.t1, cls.t2):
+            for aulas in (4, 2):
+                p = f.professor()
+                f.preferencias(p, cls.sem, f.TODOS_MANHA_TARDE)
+                f.atribuir(t, p, aulas, lab=lab if aulas == 2 else None)
+        cls.grade = gerar_e_salvar(cls.sem, "gerado", tentativas=3, semente=1)
+
+    def test_copia_todas_as_turmas_e_abre_o_manual(self):
+        from apps.horarios.models import GradeManual
+
+        self.client.force_login(self.diretor)
+        pagina = self.client.get(reverse("horarios:detalhe", args=[self.grade.pk])).content.decode()
+        self.assertIn(reverse("horarios:copiar_manual", args=[self.grade.pk]), pagina)
+        resp = self.client.post(reverse("horarios:copiar_manual", args=[self.grade.pk]),
+                                {"nome": "Ajuste", "turmas": [self.t1.pk, self.t2.pk]})
+        manual = GradeManual.objects.get(nome="Ajuste")
+        self.assertRedirects(resp, reverse("horarios:manual_editar", args=[manual.pk]))
+        origem = {(a.atribuicao_id, a.dia, a.horario_id, a.laboratorio_id is not None) for a in self.grade.aulas.all()}
+        copia = {(a.atribuicao_id, a.dia, a.horario_id, a.usa_laboratorio) for a in manual.aulas.all()}
+        self.assertEqual(origem, copia)
+        self.assertEqual(self.grade.aulas.count(), 12)  # o original não muda
+
+    def test_so_turmas_marcadas_e_nome_repetido(self):
+        from apps.horarios.models import GradeManual
+
+        self.client.force_login(self.diretor)
+        url = reverse("horarios:copiar_manual", args=[self.grade.pk])
+        self.client.post(url, {"nome": "Só T1", "turmas": [self.t1.pk]})
+        manual = GradeManual.objects.get(nome="Só T1")
+        self.assertEqual(set(manual.aulas.values_list("turma", flat=True)), {self.t1.pk})
+        resp = self.client.post(url, {"nome": "Só T1", "turmas": [self.t2.pk]})
+        self.assertContains(resp, "Já existe um horário manual com este nome")
+        self.assertEqual(GradeManual.objects.filter(nome="Só T1").count(), 1)

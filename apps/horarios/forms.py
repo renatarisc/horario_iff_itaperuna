@@ -173,6 +173,30 @@ class MoverAulaForm(forms.Form):
     )
 
 
+class CopiarParaManualForm(forms.Form):
+    nome = forms.CharField(label="Nome do horário manual", max_length=120)
+    turmas = forms.ModelMultipleChoiceField(
+        queryset=None, widget=forms.CheckboxSelectMultiple, label="Turmas a copiar",
+        help_text="Só as aulas das turmas marcadas vão para o horário manual.")
+
+    def __init__(self, *args, grade=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.cadastros.models import Turma
+
+        self.grade = grade
+        turmas = Turma.objects.filter(pk__in=grade.aulas.values("turma")).select_related("curso").order_by(
+            "curso__sigla", "etapa", "identificador")
+        self.fields["turmas"].queryset = turmas
+        self.initial.setdefault("turmas", list(turmas))
+        self.initial.setdefault("nome", f"Cópia de {grade.nome}"[:120])
+
+    def clean_nome(self):
+        nome = self.cleaned_data["nome"].strip()
+        if GradeManual.objects.filter(semestre=self.grade.semestre, nome=nome).exists():
+            raise forms.ValidationError("Já existe um horário manual com este nome no semestre.")
+        return nome
+
+
 class GradeManualForm(forms.ModelForm):
     class Meta:
         model = GradeManual
