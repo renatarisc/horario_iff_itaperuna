@@ -138,3 +138,31 @@ class SalaDaTurmaTest(TestCase):
         self.client.force_login(self.diretor)
         form = self.client.get(reverse("cadastros:editar", args=["turmas", self.sem_sala.pk])).content.decode()
         self.assertIn('name="sala"', form)
+
+
+class LocalNoHorarioDoDocenteTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("configurar_grupos", stdout=StringIO())
+        cls.diretor = get_user_model().objects.create_user("dir-local", password="x")
+        cls.diretor.groups.add(Group.objects.get(name=DIRECAO))
+        sem = f.semestre()
+        t = f.turma(sem, f.curso())
+        t.sala = "B11"
+        t.save()
+        cls.prof = f.professor()
+        f.preferencias(cls.prof, sem, f.TODOS_MANHA_TARDE)
+        cls.lab = f.laboratorio()
+        f.atribuir(t, cls.prof, 2, lab=cls.lab)  # no laboratório
+        f.atribuir(t, cls.prof, 2)                # na sala da turma
+        cls.grade = gerar_e_salvar(sem, "g", tentativas=1, semente=1)
+
+    def test_mostra_laboratorio_ou_sala(self):
+        self.client.force_login(self.diretor)
+        pagina = self.client.get(reverse("relatorios:professor", args=[self.grade.pk, self.prof.pk])).content.decode()
+        self.assertEqual(pagina.count(f"Lab. {self.lab.sigla}"), 2)
+        self.assertEqual(pagina.count("Sala B11"), 2)
+        ws = load_workbook(BytesIO(exportar_grade(self.grade)))["Docentes"]
+        textos = [c.value for linha in ws.iter_rows() for c in linha if isinstance(c.value, str)]
+        self.assertTrue(any(t.endswith("Sala B11") for t in textos))
+        self.assertTrue(any(t.endswith(f"Lab. {self.lab.sigla}") for t in textos))

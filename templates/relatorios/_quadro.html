@@ -17,7 +17,10 @@
               <div class="aula{% if a.pk == destaque %} destaque{% endif %}{% if a.fixada %} fixada{% endif %}">
                 <strong>{{ a.atribuicao.disciplina.nome }}</strong>
                 {% if modo_professor %}<span>{{ a.turma }}</span>{% elif modo_laboratorio %}<span>{{ a.turma }} · {{ a.professor.nome }}</span>{% else %}<span>{{ a.professor.nome }}</span>{% endif %}
-                {% if a.laboratorio and not modo_laboratorio %}<span class="lab">{{ a.laboratorio.sigla }}</span>{% endif %}
+                {% if modo_professor %}
+                  {% if a.laboratorio %}<span class="local lab" title="{{ a.laboratorio.nome }}">Lab. {{ a.laboratorio.sigla }}</span>
+                  {% elif a.turma.sala %}<span class="local">Sala {{ a.turma.sala }}</span>{% endif %}
+                {% elif a.laboratorio and not modo_laboratorio %}<span class="lab">{{ a.laboratorio.sigla }}</span>{% endif %}
                 {% if pode_ajustar and not destaque %}
                   <span class="ajustes nao-imprimir">
                     <a class="botao secundario mini" href="{% url 'horarios:mover_aula' a.pk %}" title="Mover">Mover</a>

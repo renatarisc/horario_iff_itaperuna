@@ -124,7 +124,7 @@ def exportar_grade(grade) -> bytes:
     # Docentes e laboratórios: quadros empilhados em uma aba cada
     for titulo, chave, rotulo in (
         ("Docentes", lambda a: a.professor, lambda a: f"{a.atribuicao.disciplina.nome}\n{a.turma}"
-         + (f"\n{a.laboratorio.sigla}" if a.laboratorio else "")),
+         + (f"\nLab. {a.laboratorio.sigla}" if a.laboratorio else f"\nSala {a.turma.sala}" if a.turma.sala else "")),
         ("Laboratórios", lambda a: a.laboratorio, lambda a: f"{a.atribuicao.disciplina.nome}\n{a.turma}\n{a.professor.nome}"),
     ):
         grupos = defaultdict(list)
