@@ -103,3 +103,38 @@ class CabecalhoRodapeTest(TestCase):
         self.assertTrue(rodape.startswith("Gerado em") and rodape.endswith("· Teacher Clock"))
         css = open("static/css/app.css", encoding="utf-8").read()
         self.assertRegex(css, r"@media print \{[^}]*\.aula\.fixada strong::after \{ content: none")
+
+
+class SalaDaTurmaTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("configurar_grupos", stdout=StringIO())
+        cls.diretor = get_user_model().objects.create_user("dir-sala", password="x")
+        cls.diretor.groups.add(Group.objects.get(name=DIRECAO))
+        sem = f.semestre()
+        c = f.curso()
+        cls.com_sala, cls.sem_sala = f.turma(sem, c), f.turma(sem, c)
+        cls.com_sala.sala = "B10"
+        cls.com_sala.save()
+        for t in (cls.com_sala, cls.sem_sala):
+            p = f.professor()
+            f.preferencias(p, sem, f.TODOS_MANHA_TARDE)
+            f.atribuir(t, p, 2)
+        cls.grade = gerar_e_salvar(sem, "g", tentativas=1, semente=1)
+
+    def test_sala_no_topo_do_horario_da_turma_e_na_planilha(self):
+        self.client.force_login(self.diretor)
+        url = reverse("relatorios:turma", args=[self.grade.pk, self.com_sala.pk])
+        self.assertContains(self.client.get(url), 'Sala: <strong>B10</strong>', html=False)
+        url = reverse("relatorios:turma", args=[self.grade.pk, self.sem_sala.pk])
+        self.assertNotContains(self.client.get(url), "quadro-sala")
+        curso = self.client.get(reverse("relatorios:curso", args=[self.grade.pk, self.com_sala.curso_id]))
+        self.assertContains(curso, "Sala: <strong>B10</strong>", count=1)
+        wb = load_workbook(BytesIO(exportar_grade(self.grade)))
+        titulos = [ws["A1"].value for ws in wb.worksheets]
+        self.assertTrue(any(t and t.endswith("· Sala: B10") for t in titulos))
+
+    def test_campo_no_cadastro_de_turmas(self):
+        self.client.force_login(self.diretor)
+        form = self.client.get(reverse("cadastros:editar", args=["turmas", self.sem_sala.pk])).content.decode()
+        self.assertIn('name="sala"', form)

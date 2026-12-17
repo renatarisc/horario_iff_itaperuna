@@ -79,6 +79,7 @@ def grade_da_turma(grade, turma, marcar=frozenset()):
         almoco = definir_almocos(turmas).get(turma.id)
     quadro = _quadro(grade, _aulas(grade).filter(turma=turma), turma.curso.turnos, almoco, marcar=marcar)
     quadro["titulo"] = str(turma)
+    quadro["sala"] = turma.sala
     return quadro
 
 

@@ -117,7 +117,8 @@ def exportar_grade(grade) -> bytes:
         for a in por_turma[turma]:
             lab = f"\n{a.laboratorio.sigla}" if a.laboratorio else ""
             celulas[(a.dia, a.horario_id)].append(f"{a.atribuicao.disciplina.nome}\n{a.professor.nome}{lab}")
-        _bloco(ws, 1, f"{turma} – {turma.curso.nome}", [h for h in horarios if h.turno in turnos], celulas)
+        titulo = f"{turma} – {turma.curso.nome}" + (f" · Sala: {turma.sala}" if turma.sala else "")
+        _bloco(ws, 1, titulo, [h for h in horarios if h.turno in turnos], celulas)
         _larguras(ws)
 
     # Docentes e laboratórios: quadros empilhados em uma aba cada

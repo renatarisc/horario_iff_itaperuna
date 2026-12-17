@@ -105,6 +105,8 @@ class Turma(models.Model):
         "horário de almoço", max_length=2, choices=Almoco.choices, blank=True, default="",
         help_text="Somente para cursos integrais.",
     )
+    sala = models.CharField(max_length=30, blank=True,
+                            help_text="Opcional. Ex.: B10, B11. Aparece no horário impresso da turma.")
 
     class Meta:
         ordering = ["curso__sigla", "etapa", "identificador"]

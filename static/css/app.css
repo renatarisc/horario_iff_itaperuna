@@ -703,3 +703,4 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   /* Sem o cadeado das aulas travadas no papel. */
   .aula.fixada strong::after { content: none !important; }
 }
+.quadro-sala { margin: -.2rem 0 .5rem; font-size: 1rem; }
