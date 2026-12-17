@@ -704,7 +704,5 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   .aula.fixada strong::after { content: none !important; }
 }
 .quadro-sala { margin: -.2rem 0 .5rem; font-size: 1rem; }
-/* Local da aula (laboratório ou sala) nos horários dos docentes: discreto, sem aumentar a célula. */
-.aula .local { font-size: .68rem; line-height: 1.15; letter-spacing: .01em; }
-.aula .local.lab { color: var(--cor-escura); font-weight: 600; }
-@media print { .aula .local { font-size: 7pt; } }
+/* Local da aula (sala e/ou laboratório) nos horários dos docentes: mesma fonte da turma. */
+.aula .local .lab { color: var(--cor-escura); font-weight: 600; }

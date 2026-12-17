@@ -52,6 +52,13 @@ def _bloco(ws, linha, titulo, horarios, celulas):
     return linha + 1
 
 
+def _local(a) -> str:
+    """Sala da turma e/ou laboratório da aula, para a aba Docentes."""
+    partes = ([f"Sala {a.turma.sala}"] if a.turma.sala else []) + (
+        [f"Lab. {a.laboratorio.sigla}"] if a.laboratorio else [])
+    return "\n" + " · ".join(partes) if partes else ""
+
+
 def _larguras(ws):
     ws.column_dimensions["A"].width = 14
     for i in range(2, len(DIAS) + 2):
@@ -124,7 +131,7 @@ def exportar_grade(grade) -> bytes:
     # Docentes e laboratórios: quadros empilhados em uma aba cada
     for titulo, chave, rotulo in (
         ("Docentes", lambda a: a.professor, lambda a: f"{a.atribuicao.disciplina.nome}\n{a.turma}"
-         + (f"\nLab. {a.laboratorio.sigla}" if a.laboratorio else f"\nSala {a.turma.sala}" if a.turma.sala else "")),
+         + _local(a)),
         ("Laboratórios", lambda a: a.laboratorio, lambda a: f"{a.atribuicao.disciplina.nome}\n{a.turma}\n{a.professor.nome}"),
     ):
         grupos = defaultdict(list)

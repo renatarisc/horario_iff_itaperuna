@@ -18,8 +18,7 @@
                 <strong>{{ a.atribuicao.disciplina.nome }}</strong>
                 {% if modo_professor %}<span>{{ a.turma }}</span>{% elif modo_laboratorio %}<span>{{ a.turma }} · {{ a.professor.nome }}</span>{% else %}<span>{{ a.professor.nome }}</span>{% endif %}
                 {% if modo_professor %}
-                  {% if a.laboratorio %}<span class="local lab" title="{{ a.laboratorio.nome }}">Lab. {{ a.laboratorio.sigla }}</span>
-                  {% elif a.turma.sala %}<span class="local">Sala {{ a.turma.sala }}</span>{% endif %}
+                  {% if a.turma.sala or a.laboratorio %}<span class="local">{% if a.turma.sala %}Sala {{ a.turma.sala }}{% endif %}{% if a.turma.sala and a.laboratorio %} · {% endif %}{% if a.laboratorio %}<b class="lab" title="{{ a.laboratorio.nome }}">Lab. {{ a.laboratorio.sigla }}</b>{% endif %}</span>{% endif %}
                 {% elif a.laboratorio and not modo_laboratorio %}<span class="lab">{{ a.laboratorio.sigla }}</span>{% endif %}
                 {% if pode_ajustar and not destaque %}
                   <span class="ajustes nao-imprimir">

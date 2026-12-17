@@ -161,8 +161,9 @@ class LocalNoHorarioDoDocenteTest(TestCase):
         self.client.force_login(self.diretor)
         pagina = self.client.get(reverse("relatorios:professor", args=[self.grade.pk, self.prof.pk])).content.decode()
         self.assertEqual(pagina.count(f"Lab. {self.lab.sigla}"), 2)
-        self.assertEqual(pagina.count("Sala B11"), 2)
+        self.assertEqual(pagina.count("Sala B11"), 4)  # nas aulas do laboratório aparecem os dois
+        self.assertEqual(pagina.count("Sala B11 · <b"), 2)
         ws = load_workbook(BytesIO(exportar_grade(self.grade)))["Docentes"]
         textos = [c.value for linha in ws.iter_rows() for c in linha if isinstance(c.value, str)]
         self.assertTrue(any(t.endswith("Sala B11") for t in textos))
-        self.assertTrue(any(t.endswith(f"Lab. {self.lab.sigla}") for t in textos))
+        self.assertTrue(any(t.endswith(f"Sala B11 · Lab. {self.lab.sigla}") for t in textos))
