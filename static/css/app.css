@@ -110,8 +110,8 @@ h2:has(+ .subtitulo-cartao) { margin-bottom: .1rem; }
 .quadro th, .quadro td { border: 1px solid var(--borda); padding: .3rem; vertical-align: top; font-size: .85rem; }
 .quadro thead th { background: var(--lousa); color: #fff; font-weight: 600; }
 .quadro tbody th { width: 105px; white-space: nowrap; font-weight: 500; vertical-align: middle; }
-.quadro tr.intervalo td { background: var(--celula-pausa); text-align: center; vertical-align: middle; color: var(--verde-abas); font-size: .75rem; padding: .1rem; }
-.quadro tr.intervalo th { background: var(--celula-pausa); padding: .1rem .3rem; }
+.quadro tr.intervalo td { background: var(--celula-almoco); text-align: center; vertical-align: middle; color: var(--verde-abas); font-size: .75rem; padding: .1rem; }
+.quadro tr.intervalo th { background: var(--celula-almoco); padding: .1rem .3rem; }
 .quadro tr.almoco td { background: var(--celula-almoco); vertical-align: middle; }
 .quadro tr.almoco th { background: var(--celula-almoco); }
 .quadro tr.almoco td > .discreto { display: block; text-align: center; }
@@ -613,7 +613,6 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   --celula-bloqueada: #D3C3EE; --celula-bloqueada-texto: #3F2C66;
   --celula-mesma: var(--creme-2);
   /* Almoço e intervalo (pausas da grade). */
-  --celula-pausa: #E5E7E6; --celula-pausa-hover: #D8DBD6;
   --celula-almoco: #D2D5CF; --celula-almoco-hover: #C4C8C0;
 }
 .quadro.manual td.bloqueado { background: var(--celula-bloqueada); vertical-align: middle; }
