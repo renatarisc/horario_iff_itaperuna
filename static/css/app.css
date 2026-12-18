@@ -114,6 +114,9 @@ h2:has(+ .subtitulo-cartao) { margin-bottom: .1rem; }
 .quadro tr.almoco td { background: var(--amarelo-claro); }
 .quadro td.bloqueado { background: #E3E5DE; }
 .quadro td.choque { background: #fbe9e7; }
+.quadro td.bloqueado { vertical-align: middle; }
+.motivo-bloqueio { display: block; text-align: center; font-size: .78rem; font-weight: 600; color: #4f5850; line-height: 1.25; }
+.motivo-bloqueio.com-aula { text-align: left; color: var(--erro); font-size: .72rem; margin-bottom: .2rem; }
 .quadro.preferencias td { text-align: center; }
 .aula { display: flex; flex-direction: column; line-height: 1.25; }
 .aula + .aula { border-top: 1px dashed var(--erro); margin-top: .2rem; padding-top: .2rem; }

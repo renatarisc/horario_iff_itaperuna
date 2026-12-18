@@ -12,12 +12,12 @@ DIAS = list(DiaSemana)
 
 def _bloqueios_gerais(semestre, turma=None):
     """Posições (dia, horario_id) -> motivo, para regras de bloqueio geral
-    (e, com `turma`, também os bloqueios por curso que a atingem)."""
+    (e, com `turma`, também os bloqueios por curso que a atingem e os da própria turma)."""
     todos_ids = list(HorarioAula.objects.values_list("id", flat=True))
     T = RegraExcecao.Tipo
     filtro = Q(tipo=T.BLOQUEIO_GERAL)
     if turma is not None:
-        filtro |= Q(tipo=T.BLOQUEIO_CURSO, cursos=turma.curso_id)
+        filtro |= Q(tipo=T.BLOQUEIO_CURSO, cursos=turma.curso_id) | Q(tipo=T.TURMA_INDISPONIVEL, turma=turma)
     regras = RegraExcecao.objects.filter(
         Q(semestre__isnull=True) | Q(semestre=semestre), filtro, ativa=True
     ).distinct().prefetch_related("horarios", "cursos", "turmas")

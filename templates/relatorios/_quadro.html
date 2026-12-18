@@ -12,7 +12,7 @@
         {% for c in linha.celulas %}
           <td class="{% if c.choque %}choque{% elif c.bloqueio %}bloqueado{% endif %}{% if c.problema %} problema{% endif %}">
             {% if linha.almoco and not c.aulas %}<span class="discreto">Almoço</span>{% endif %}
-            {% if c.bloqueio and not c.aulas %}<span class="discreto">{{ c.bloqueio }}</span>{% endif %}
+            {% if c.bloqueio %}<span class="motivo-bloqueio{% if c.aulas %} com-aula{% endif %}" title="Horário bloqueado: {{ c.bloqueio }}">{% if c.aulas %}Bloqueado: {% endif %}{{ c.bloqueio }}</span>{% endif %}
             {% for a in c.aulas %}
               <div class="aula{% if a.pk == destaque %} destaque{% endif %}{% if a.fixada %} fixada{% endif %}">
                 <strong>{{ a.atribuicao.disciplina.nome }}</strong>
