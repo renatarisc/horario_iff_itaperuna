@@ -101,7 +101,7 @@ class GradeManualEditarView(PermissionRequiredMixin, View):
             x.manuais = contagem.get(x.id, 0)
         contexto = {
             "grade": grade, "cursos": cursos, "curso_id": curso_id, "turmas": turmas_curso, "turma": turma,
-            "tela": montar_tela(grade, turma) if turma else None,
+            "tela": montar_tela(grade, turma, mostrar_extra=request.GET.get("extra") == "1") if turma else None,
             "form_nome": GradeManualForm(instance=grade),
         }
         return render(request, "horarios/manual_editar.html", contexto)

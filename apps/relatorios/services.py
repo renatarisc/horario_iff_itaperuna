@@ -58,13 +58,17 @@ def _quadro(grade, aulas, turnos, almoco=None, extras=None, marcar=frozenset(), 
     bloqueios = _bloqueios_gerais(grade.semestre, turma)
     linhas = []
     anterior = None
+    usados = {h for h, _d in celulas} | {h for _d, h in extras} | {h for _d, h in marcar}
     for h in HorarioAula.objects.filter(turno__in=turnos).order_by("inicio"):
+        if h.extra and h.id not in usados:  # tempo extra (excepcional) só aparece quando tem aula
+            continue
         # Intervalo antes deste tempo: do fim do tempo anterior (mesmo turno) até o início deste.
         intervalo = (anterior.fim, h.inicio) if h.apos_intervalo and anterior and anterior.turno == h.turno \
             else None
         anterior = h
         linhas.append({
             "horario": h,
+            "extra": h.extra,
             "intervalo_antes": h.apos_intervalo,
             "intervalo": intervalo,
             "almoco": h.chave == almoco,

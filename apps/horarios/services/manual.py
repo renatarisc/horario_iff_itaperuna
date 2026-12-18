@@ -70,6 +70,8 @@ def colocar(grade: GradeManual, atribuicao: Atribuicao, dia: int, horario: Horar
         return Resultado("A turma é de outro semestre.")
     if horario.turno not in turma.curso.turnos:
         return Resultado(f"{horario.chave} está fora do turno do curso.")
+    if horario.extra and turma.curso.turno != TurnoCurso.NOTURNO:
+        return Resultado("O tempo extra só pode ser usado em cursos noturnos.")
     pos = (dia, horario.id)
     motivo = _bloqueios_gerais(grade.semestre).get(pos) or _bloqueios_turma(grade.semestre, turma).get(pos)
     if motivo:
@@ -125,6 +127,9 @@ def colocar(grade: GradeManual, atribuicao: Atribuicao, dia: int, horario: Horar
     avisos += _avisos_almoco_turma(aulas, turma, horario)
     if disciplina.aulas_semanais == 3:
         avisos += _avisos_tres_tempos(colocadas, dia, horario)
+    if horario.extra:
+        avisos.append(f"Tempo extra ({horario.inicio:%Hh%M}–{horario.fim:%Hh%M}): aula excepcional, fora da grade "
+                      "normal do noturno.")
     if turma.curso.turno == TurnoCurso.NOTURNO and colocadas.exists():
         ja = list(colocadas.select_related("horario"))
         ordens = sorted([a.horario.ordem for a in ja if a.dia == dia] + [horario.ordem])
@@ -236,8 +241,10 @@ def almocos_da_grade_manual(grade: GradeManual) -> dict[int, str]:
 
 
 # ---------------------------------------------------------------------- tela
-def montar_tela(grade: GradeManual, turma):
-    """Quadro semanal da turma (linhas = tempos, colunas = dias) e as disciplinas para colocar."""
+def montar_tela(grade: GradeManual, turma, mostrar_extra=False):
+    """Quadro semanal da turma (linhas = tempos, colunas = dias) e as disciplinas para colocar.
+
+    O tempo extra (excepcional, só no noturno) aparece quando pedido (+ Tempo extra) ou quando já tem aula."""
     turmas = list(grade.semestre.turmas.select_related("curso"))
     almoco = None
     if len(turma.curso.turnos) > 1:
@@ -252,7 +259,12 @@ def montar_tela(grade: GradeManual, turma):
     bloqueios = {**_bloqueios_gerais(grade.semestre), **_bloqueios_turma(grade.semestre, turma)}
     linhas = []
     anterior = None
-    for h in HorarioAula.objects.filter(turno__in=turma.curso.turnos).order_by("inicio"):
+    noturno = turma.curso.turno == TurnoCurso.NOTURNO
+    horarios = list(HorarioAula.objects.filter(turno__in=turma.curso.turnos).order_by("inicio"))
+    extras = [h for h in horarios if h.extra] if noturno else []
+    extras_usados = {h.id for h in extras if any(hid == h.id for (_d, hid) in celulas)}
+    horarios = [h for h in horarios if not h.extra or (noturno and (mostrar_extra or h.id in extras_usados))]
+    for h in horarios:
         # Intervalo antes deste tempo: do fim do tempo anterior (mesmo turno) até o início deste.
         intervalo = (anterior.fim, h.inicio) if h.apos_intervalo and anterior and anterior.turno == h.turno \
             else None
@@ -262,6 +274,7 @@ def montar_tela(grade: GradeManual, turma):
             "intervalo_antes": h.apos_intervalo,
             "intervalo": intervalo,
             "almoco": h.chave == almoco,
+            "extra": h.extra,
             "celulas": [{"dia": d.value, "rotulo": d.label, "aulas": celulas.get((d.value, h.id), []),
                          "bloqueio": bloqueios.get((d.value, h.id))} for d in DIAS],
         })
@@ -296,6 +309,8 @@ def montar_tela(grade: GradeManual, turma):
             "regras": regras_prof.get(at.professor_id, {}),
         })
     return {"dias": DIAS, "linhas": linhas, "disciplinas": disciplinas, "almoco": almoco,
+            "extras_disponiveis": extras, "extra_visivel": any(h.extra for h in horarios),
+            "extra_em_uso": bool(extras_usados),
             "ocupacoes": {str(d["atribuicao"].pk): {"ocupado": d["ocupado"], "disponivel": d["disponivel"],
                                                   "regras": d["regras"]}
                           for d in disciplinas},

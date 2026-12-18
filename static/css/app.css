@@ -769,3 +769,9 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   .cabecalho-quadro-sub { display: block; font-size: 9pt; color: #555; }
   .quadro-bloco:last-of-type { break-after: auto; }
 }
+
+/* Tempo extra (excepcional, noturno) */
+.selo-extra { display: block; margin-top: .15rem; font-size: .7rem; font-weight: 600; color: var(--areia-texto); }
+.quadro tr.tempo-extra th, .quadro tr.tempo-extra td { border-top: 2px dashed #B9A77A; }
+.manual-extra { align-items: center; margin: .6rem 0; }
+.manual-extra .ajuda { margin: 0; }

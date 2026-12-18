@@ -20,6 +20,7 @@ TIPOS_AVISO = {
     "laboratorio": "Aulas fora do laboratório",
     "carga_horaria": "Carga horária do docente",
     "preferencias": "Preferências de turno",
+    "tempo_extra": "Aulas no tempo extra",
 }
 
 

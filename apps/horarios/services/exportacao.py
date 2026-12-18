@@ -43,7 +43,10 @@ def _bloco(ws, linha, titulo, horarios, celulas):
         ws.cell(linha, c).border = BORDA
     linha += 1
     for h in horarios:
-        ws.cell(linha, 1, f"{h.inicio:%H:%M}–{h.fim:%H:%M}").border = BORDA
+        if h.extra and not any(hid == h.id for (_d, hid) in celulas):
+            continue  # tempo extra só aparece no quadro que tem aula nele
+        rotulo = f"{h.inicio:%H:%M}–{h.fim:%H:%M}" + (" (tempo extra)" if h.extra else "")
+        ws.cell(linha, 1, rotulo).border = BORDA
         for i, d in enumerate(DIAS, start=2):
             cel = ws.cell(linha, i, "\n\n".join(celulas.get((d.value, h.id), [])))
             cel.alignment = QUEBRA
@@ -92,7 +95,9 @@ def _cabecalho_rodape(wb):
 def exportar_grade(grade) -> bytes:
     aulas = list(Aula.objects.filter(grade=grade).select_related(
         "atribuicao__disciplina", "turma__curso", "professor", "laboratorio", "horario"))
-    horarios = list(HorarioAula.objects.order_by("inicio"))
+    # O tempo extra (excepcional) só entra nos quadros se alguma aula da grade usa ele.
+    em_uso = {a.horario_id for a in aulas}
+    horarios = [h for h in HorarioAula.objects.order_by("inicio") if not h.extra or h.id in em_uso]
     wb = Workbook()
     usados = set()
 

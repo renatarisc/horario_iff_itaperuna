@@ -19,6 +19,11 @@ class HorarioAula(models.Model):
         "logo após o intervalo", default=False,
         help_text="Marque na primeira aula depois do intervalo do turno.",
     )
+    extra = models.BooleanField(
+        "tempo extra", default=False,
+        help_text="Tempo excepcional (ex.: N5, 21h50–22h40, no noturno): só usado à mão no horário manual; "
+                  "o gerador não coloca aula nele e os quadros só o mostram quando há aula.",
+    )
 
     class Meta:
         verbose_name = "horário de aula"

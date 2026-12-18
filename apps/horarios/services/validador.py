@@ -92,6 +92,12 @@ def validar_aulas(semestre, aulas, desativadas=()) -> list[Violacao]:
                                                    "juntos no mesmo dia).", turma_id=d.turma_id, posicoes=pos)
                   for d, pos in estado.noturnas_partidas()]
     violacoes += validar_cadastros(ctx)
+    nome_dia = dict(DiaSemana.choices)
+    violacoes += [Violacao(AVISO, "tempo_extra",
+                           f"{nome_dia[a.dia]} {ctx.slots[a.slot_id].chave} · {a.demanda.descricao}: aula no tempo extra "
+                           "(excepcional, fora da grade normal do turno).",
+                           turma_id=a.demanda.turma_id, posicoes=((a.dia, a.slot_id),))
+                  for a in estado.alocacoes if ctx.slots[a.slot_id].extra]
     violacoes += [Violacao.de(AVISO, o) for o in avaliar_desejaveis(estado)]
     return violacoes
 

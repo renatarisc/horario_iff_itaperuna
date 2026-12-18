@@ -470,9 +470,10 @@ CADASTROS = [
              select_related=["laboratorio", "responsavel", "semestre"], por_semestre="semestre",
              descricao="Atividades extras (monitoria, projetos, manutenção...) que ocupam laboratórios."),
     # ---- Horários
-    Cadastro("horarios-aula", HorarioAula, "Horário", campos=["turno", "ordem", "inicio", "fim", "apos_intervalo"],
+    Cadastro("horarios-aula", HorarioAula, "Horário", campos=["turno", "ordem", "inicio", "fim", "apos_intervalo", "extra"],
              colunas=[("Tempo", "chave"), ("Turno", "turno"), ("Início", "inicio"), ("Fim", "fim"),
-                      ("Após o intervalo", lambda o: _sim(o.apos_intervalo))], filtros=["turno"]),
+                      ("Após o intervalo", lambda o: _sim(o.apos_intervalo)),
+                      ("Tempo extra", lambda o: _sim(o.extra))], filtros=["turno"]),
     Cadastro("regras-excecao", RegraExcecao, "Horário", form_class=RegraExcecaoForm,
              colunas=[("Descrição", "descricao"), ("Tipo", "tipo"),
                       ("Cursos", _cursos_e_turmas),

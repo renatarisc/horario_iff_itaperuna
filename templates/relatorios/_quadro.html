@@ -8,8 +8,8 @@
     <tbody>
     {% for linha in q.linhas %}
       {% if linha.intervalo_antes %}<tr class="intervalo"><th>{% if linha.intervalo %}{{ linha.intervalo.0|time:"H:i" }}–{{ linha.intervalo.1|time:"H:i" }}{% endif %}</th><td colspan="5">Intervalo</td></tr>{% endif %}
-      <tr{% if linha.almoco %} class="almoco"{% endif %}>
-        <th>{{ linha.horario.inicio|time:"H:i" }}–{{ linha.horario.fim|time:"H:i" }}</th>
+      <tr class="{% if linha.almoco %}almoco{% endif %}{% if linha.extra %} tempo-extra{% endif %}">
+        <th>{{ linha.horario.inicio|time:"H:i" }}–{{ linha.horario.fim|time:"H:i" }}{% if linha.extra %}<span class="selo-extra" title="Tempo excepcional, fora da grade normal do noturno">Tempo extra</span>{% endif %}</th>
         {% for c in linha.celulas %}
           <td class="{% if c.choque %}choque{% elif c.bloqueio %}bloqueado{% endif %}{% if c.problema %} problema{% endif %}">
             {% if linha.almoco and not c.aulas %}<span class="discreto">Almoço</span>{% endif %}

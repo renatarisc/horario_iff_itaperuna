@@ -41,6 +41,7 @@ class Slot:
     chave: str
     apos_intervalo: bool
     rotulo: str
+    extra: bool = False  # tempo excepcional: só entra por aula manual, nunca é oferecido pelo gerador
 
 
 @dataclass(frozen=True)
@@ -112,9 +113,10 @@ def _carregar_slots():
     slots = {}
     por_turno = defaultdict(list)
     for h in HorarioAula.objects.order_by("inicio"):
-        s = Slot(h.id, h.turno, h.ordem, h.chave, h.apos_intervalo, str(h))
+        s = Slot(h.id, h.turno, h.ordem, h.chave, h.apos_intervalo, str(h), h.extra)
         slots[h.id] = s
-        por_turno[h.turno].append(s)
+        if not h.extra:  # a sequência de tempos do turno (gerador, tempos vagos) não inclui o extra
+            por_turno[h.turno].append(s)
     for lista in por_turno.values():
         lista.sort(key=lambda s: s.ordem)
     return slots, dict(por_turno)

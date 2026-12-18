@@ -79,3 +79,59 @@ class ManualParaHorarioTest(TestCase):
         colocar(self.gm, f.atribuir(self.t, so_manha, 2), DiaSemana.SEGUNDA, h("T2"))
         conf = conferir(self.gm)
         self.assertTrue(any("disponibilizou" in v.mensagem for v in conf.erros))
+
+
+class TempoExtraNoturnoTest(TestCase):
+    """N5 (21h50–22h40): tempo excepcional, só colocado à mão em curso noturno."""
+
+    def setUp(self):
+        from apps.cadastros.choices import Turno
+
+        self.sem = f.semestre()
+        self.t = f.turma(self.sem, f.curso(TurnoCurso.NOTURNO))
+        self.p = f.professor()
+        f.preferencias(self.p, self.sem, [(d, Turno.NOITE) for d in DiaSemana])
+        self.a = f.atribuir(self.t, self.p, 4)
+        self.gm = GradeManual.objects.create(semestre=self.sem, nome="Noite")
+        self.n5 = h("N5")
+
+    def test_n5_e_extra_e_o_gerador_nao_usa(self):
+        from apps.horarios.services.gerador import gerar_e_salvar
+
+        self.assertTrue(self.n5.extra)
+        grade = gerar_e_salvar(self.sem, "auto", tentativas=1, semente=1)
+        self.assertFalse(grade.aulas.filter(horario=self.n5).exists())
+
+    def test_colocar_no_tempo_extra_avisa_e_so_no_noturno(self):
+        from apps.horarios.services.manual import montar_tela
+
+        self.assertNotIn(self.n5, [l["horario"] for l in montar_tela(self.gm, self.t)["linhas"]])
+        self.assertIn(self.n5, [l["horario"] for l in montar_tela(self.gm, self.t, mostrar_extra=True)["linhas"]])
+        r = colocar(self.gm, self.a, DiaSemana.SEGUNDA, self.n5)
+        self.assertFalse(r.erro)
+        self.assertTrue(any("Tempo extra" in x for x in r.avisos))
+        # Com aula, a linha aparece mesmo sem pedir.
+        self.assertIn(self.n5, [l["horario"] for l in montar_tela(self.gm, self.t)["linhas"]])
+
+        diurna = f.turma(self.sem, f.curso(TurnoCurso.INTEGRAL))
+        outra = f.atribuir(diurna, f.professor(), 2)
+        self.assertTrue(colocar(self.gm, outra, DiaSemana.SEGUNDA, self.n5).erro)
+
+    def test_relatorio_e_validacao_do_horario_com_tempo_extra(self):
+        from apps.relatorios.services import grade_da_turma
+        from apps.horarios.services.validador import validar_grade
+
+        for chave in ("N1", "N2", "N3", "N4"):
+            colocar(self.gm, self.a, DiaSemana.SEGUNDA, h(chave))
+        grade, _ = transformar(self.gm, "Sem extra", None)
+        self.assertNotIn("N5", [l["horario"].chave for l in grade_da_turma(grade, self.t)["linhas"]])
+
+        self.gm.aulas.filter(horario__ordem=1).delete()  # N2–N5: seguidas, 4 de 4
+        colocar(self.gm, self.a, DiaSemana.SEGUNDA, self.n5)
+        atualizar(grade)
+        linhas = grade_da_turma(grade, self.t)["linhas"]
+        self.assertEqual(linhas[-1]["horario"], self.n5)
+        self.assertTrue(linhas[-1]["extra"])
+        violacoes = validar_grade(grade)
+        self.assertTrue(any(v.regra == "tempo_extra" and v.nivel == "aviso" for v in violacoes))
+        self.assertFalse([v for v in violacoes if v.nivel == "erro"], [v.mensagem for v in violacoes])

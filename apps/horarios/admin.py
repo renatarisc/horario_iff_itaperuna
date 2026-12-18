@@ -12,7 +12,7 @@ class AtividadeLaboratorioAdmin(admin.ModelAdmin):
 
 @admin.register(HorarioAula)
 class HorarioAulaAdmin(admin.ModelAdmin):
-    list_display = ("chave", "turno", "ordem", "inicio", "fim", "apos_intervalo")
+    list_display = ("chave", "turno", "ordem", "inicio", "fim", "apos_intervalo", "extra")
     list_filter = ("turno",)
 
 

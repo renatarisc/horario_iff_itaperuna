@@ -124,8 +124,8 @@
       <tbody>
       {% for linha in tela.linhas %}
         {% if linha.intervalo_antes %}<tr class="intervalo"><th>{% if linha.intervalo %}{{ linha.intervalo.0|time:"H:i" }}–{{ linha.intervalo.1|time:"H:i" }}{% endif %}</th><td colspan="5">Intervalo</td></tr>{% endif %}
-        <tr{% if linha.almoco %} class="almoco"{% endif %}>
-          <th>{{ linha.horario.inicio|time:"H:i" }}–{{ linha.horario.fim|time:"H:i" }}</th>
+        <tr class="{% if linha.almoco %}almoco{% endif %}{% if linha.extra %} tempo-extra{% endif %}">
+          <th>{{ linha.horario.inicio|time:"H:i" }}–{{ linha.horario.fim|time:"H:i" }}{% if linha.extra %}<span class="selo-extra" title="Tempo excepcional, fora da grade normal do noturno">Tempo extra</span>{% endif %}</th>
           {% for c in linha.celulas %}
             {% if c.bloqueio and not c.aulas %}
               <td class="bloqueado"><span class="discreto">{{ c.bloqueio }}</span></td>
@@ -153,6 +153,16 @@
       {% endfor %}
       </tbody>
     </table>
+    {% if tela.extras_disponiveis %}
+      <div class="manual-extra acoes">
+        {% if not tela.extra_visivel %}
+          <a class="botao secundario pequeno" href="?turma={{ turma.pk }}&amp;extra=1" title="Mostra mais um tempo no fim da noite ({% for h in tela.extras_disponiveis %}{{ h.inicio|time:'H\hi' }}–{{ h.fim|time:'H\hi' }}{% endfor %}), para uma aula excepcional">+ Tempo extra</a>
+        {% elif not tela.extra_em_uso %}
+          <a class="botao secundario pequeno" href="?turma={{ turma.pk }}">Ocultar tempo extra</a>
+        {% endif %}
+        <span class="ajuda">Tempo extra: só em caso excepcional. O gerador automático nunca usa este tempo.</span>
+      </div>
+    {% endif %}
     <ul class="manual-legenda-tela" aria-label="Legenda das cores (com uma disciplina escolhida)">
       <li><span class="amostra alvo"></span>Liberada</li>
       <li><span class="amostra indisponivel"></span>Fora da disponibilidade / regra do docente (aceita, com aviso)</li>
