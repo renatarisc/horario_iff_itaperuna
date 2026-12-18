@@ -26,4 +26,13 @@
     <a class="botao" href="{% url 'cadastros:minhas_preferencias' %}">Preencher preferências</a></div>
   {% endif %}
 {% endif %}
+{% if pode_atualizar %}
+  <div class="cartao">
+    <h2>Versão do sistema</h2>
+    <p class="ajuda">{% if versao %}Em uso: <strong>{{ versao }}</strong>. {% endif %}O botão busca a versão mais recente no GitHub, aplica as mudanças e recarrega o site. Pode levar até um minuto.</p>
+    <form method="post" action="{% url 'core:atualizar_sistema' %}" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Atualizando…';">{% csrf_token %}
+      <button class="botao">Atualizar sistema</button>
+    </form>
+  </div>
+{% endif %}
 {% endblock %}

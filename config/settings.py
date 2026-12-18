@@ -22,6 +22,10 @@ CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
 # Caminho do admin configurável (evita varreduras automáticas em /admin/).
 ADMIN_URL = config("ADMIN_URL", default="admin/")
 
+# Arquivo que a hospedagem vigia para recarregar o site (botão "Atualizar sistema").
+# Vazio: no PythonAnywhere usa o único *_wsgi.py de /var/www.
+ARQUIVO_WSGI = config("ARQUIVO_WSGI", default="")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

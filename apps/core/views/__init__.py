@@ -1,4 +1,4 @@
-from .inicio import InicioView
+from .inicio import AtualizarSistemaView, InicioView
 from .semestre import TrocarSemestreView
 
-__all__ = ["InicioView", "TrocarSemestreView"]
+__all__ = ["AtualizarSistemaView", "InicioView", "TrocarSemestreView"]
