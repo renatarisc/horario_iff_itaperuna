@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
@@ -29,7 +30,8 @@ def rotulo_aviso(codigo):
 
 
 class GradeListView(PermissionRequiredMixin, ListView):
-    permission_required = "horarios.view_gradehorario"
+    # Lista de versões (com rascunhos): só para quem monta horários.
+    permission_required = "horarios.add_gradehorario"
     template_name = "horarios/grade_lista.html"
     context_object_name = "grades"
 
@@ -78,6 +80,13 @@ class GradeDetailView(PermissionRequiredMixin, DetailView):
     model = GradeHorario
     template_name = "horarios/grade_detalhe.html"
     context_object_name = "grade"
+
+    def get_object(self, queryset=None):
+        grade = super().get_object(queryset)
+        # Rascunho só para quem monta horários; os demais veem só o publicado.
+        if not grade.publicada and not self.request.user.has_perm("horarios.add_gradehorario"):
+            raise Http404
+        return grade
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

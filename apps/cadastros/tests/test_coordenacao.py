@@ -127,3 +127,22 @@ class GrupoApoioTest(TestCase):
                       reverse("importacao:importar"), reverse("cadastros:novo", args=["usuarios"])]
         for url in bloqueadas:
             self.assertEqual(self.client.get(url).status_code, 403, url)
+
+
+class RascunhoSoParaQuemMontaTest(TestCase):
+    """Professor e Coordenação não abrem rascunhos de horário pelo endereço."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from apps.horarios.models import GradeHorario
+
+        call_command("configurar_grupos", stdout=StringIO())
+        sem = f.semestre()
+        cls.rascunho = GradeHorario.objects.create(semestre=sem, nome="rascunho")
+        cls.coord = get_user_model().objects.create_user("coord-r", password="x")
+        cls.coord.groups.add(Group.objects.get(name=COORDENACAO))
+
+    def test_coordenacao_nao_ve_rascunho(self):
+        self.client.force_login(self.coord)
+        self.assertEqual(self.client.get(reverse("horarios:lista")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("horarios:detalhe", args=[self.rascunho.pk])).status_code, 404)

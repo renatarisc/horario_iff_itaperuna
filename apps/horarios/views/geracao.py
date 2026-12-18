@@ -299,9 +299,10 @@ class RegraDocenteExcluirView(PermissionRequiredMixin, View):
 
 
 class SugestoesView(PermissionRequiredMixin, View):
-    """As sugestões de uma geração em que nenhum horário cumpriu todas as premissas."""
+    """As sugestões de uma geração em que nenhum horário cumpriu todas as premissas (rascunhos:
+    só para quem monta horários)."""
 
-    permission_required = "horarios.view_gradehorario"
+    permission_required = "horarios.add_gradehorario"
 
     def get(self, request, lote):
         from django.shortcuts import render

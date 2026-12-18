@@ -1,12 +1,51 @@
 {% extends "base.html" %}
-{% block titulo %}Ajuda{% endblock %}
+{% block titulo %}Ajuda
+<section class="cartao" id="grupos"><h2>Grupos de usuário</h2>
+<p>Cada usuário pertence a um ou mais grupos (Cadastros › Usuários). O que cada um pode fazer:</p>
+<table class="tabela">
+  <thead><tr><th>Grupo</th><th>Pode</th><th>Não pode</th></tr></thead>
+  <tbody>
+  <tr><td><strong>Administrador</strong></td>
+      <td>Tudo: todas as telas, criar, editar e excluir usuários, o painel Admin e o cartão <em>Sistema</em> da página inicial (atualizar o sistema, baixar cópia do banco, anotar a renovação do site).</td>
+      <td>—</td></tr>
+  <tr><td><strong>Direção de Ensino</strong></td>
+      <td>Todos os cadastros, importar planilhas, regras de exceção, gerar horário, horário manual, publicar, ver rascunhos, cabeçalho e rodapé dos relatórios, <strong>incluir</strong> usuários.</td>
+      <td>Editar ou excluir usuários (inclusive o administrador), criar administradores, atualizar o sistema, baixar o banco.</td></tr>
+  <tr><td><strong>Coordenação</strong></td>
+      <td>Incluir, editar e excluir <strong>turmas, disciplinas, matrizes e atribuições dos cursos que coordena</strong> (marcados no cadastro do usuário) e alocar docentes nesses cursos;
+          lançar preferências de turno e atividades de ensino dos docentes; consultar os demais cadastros; ver os relatórios do horário publicado.</td>
+      <td>Mexer em dados de outros cursos, gerar ou publicar horário, horário manual, importar planilhas, regras de exceção, ver rascunhos, gerenciar usuários.</td></tr>
+  <tr><td><strong>Professor</strong></td>
+      <td>Ver os relatórios do horário publicado (inclusive <em>Meu horário</em>) e, se o usuário estiver ligado ao seu cadastro de docente, preencher <em>Minhas preferências</em> de turno.</td>
+      <td>Cadastros, importação, geração, horário manual, rascunhos.</td></tr>
+  <tr><td><strong>Apoio</strong></td>
+      <td>Ver e imprimir os relatórios do horário publicado.</td>
+      <td>Todo o resto: cadastros, preferências, importação, geração, horário manual, rascunhos.</td></tr>
+  </tbody>
+</table>
+<p class="ajuda">Para ligar um usuário a um docente, edite o docente em Cadastros › Professores e escolha o usuário.</p></section>
+
+<section class="cartao" id="celular"><h2>Uso no celular</h2>
+<p>O menu fica atrás do botão <strong>☰ Menu</strong>. Tabelas e quadros de horário rolam para o lado com o dedo, com a coluna dos horários fixa.</p></section>
+
+<section class="cartao" id="sistema"><h2>Sistema: atualizar, cópia do banco e renovação</h2>
+<p>Só para o administrador, no cartão <strong>Sistema</strong> do fim da página inicial (no site hospedado):</p>
+<ul>
+  <li><strong>Atualizar sistema</strong>: busca a versão mais recente, aplica as mudanças no banco (só a estrutura; os dados lançados são mantidos) e recarrega o site.</li>
+  <li><strong>Baixar cópia do banco</strong>: salva no computador todos os dados do sistema. Guarde uma cópia de tempos em tempos.</li>
+  <li><strong>Renovei o site hoje</strong>: na conta gratuita do PythonAnywhere o site precisa ser renovado uma vez por mês (aba Web, botão da seção Validade).
+      Depois de renovar, clique no botão para o sistema anotar a data; uma semana antes do vencimento aparece um aviso no topo das telas.</li>
+</ul></section>
+{% endblock %}
 {% block conteudo %}
 <h1>Ajuda – como funciona o sistema</h1>
 <nav class="cartao sumario">
   <a href="#fluxo">Passo a passo</a> · <a href="#cadastros">Cadastros</a> · <a href="#matriz">Matriz curricular</a> ·
   <a href="#atividades">Atividades de ensino</a> · <a href="#importar">Importar planilhas</a> · <a href="#gerar">Gerar horário</a> ·
   <a href="#premissas">Premissas</a> · <a href="#penalidade">Penalidade</a> · <a href="#semente">Semente</a> ·
-  <a href="#grade">Horários e avisos</a> · <a href="#relatorios">Relatórios</a> · <a href="#laboratorios">Laboratórios</a>
+  <a href="#grade">Horários e avisos</a> · <a href="#regras">Regras de exceção e reservas</a> · <a href="#relatorios">Relatórios</a> ·
+  <a href="#laboratorios">Laboratórios</a> · <a href="#grupos">Grupos de usuário</a> · <a href="#celular">Celular</a> ·
+  <a href="#sistema">Sistema (atualizar, cópia, renovação)</a>
 </nav>
 
 <section class="cartao" id="fluxo"><h2>Passo a passo do semestre</h2>
@@ -39,7 +78,9 @@ e entram na carga horária do docente (aulas + atividades) conferida com o perfi
 <section class="cartao" id="importar"><h2>Importar planilhas</h2>
 <p>Cada envio mostra uma <strong>prévia</strong>; nada é gravado até você confirmar. Linhas com erro são ignoradas.
 Na planilha de disciplinas, a coluna <strong>Núcleo</strong> é opcional. Na alocação, a coluna <strong>Docente</strong> é opcional: sem docente, o sistema escolhe pela área.
-Cursos de graduação criados sem a quantidade de períodos recebem o valor informado no formulário (padrão 8).</p></section>
+Cursos de graduação criados sem a quantidade de períodos recebem o valor informado no formulário (padrão 8).</p>
+<p><strong>Modelos de planilha</strong>: abaixo da instrução de cada tipo há o botão <em>Baixar modelo (.xlsx)</em>, uma planilha vazia só com o cabeçalho
+(colunas obrigatórias em amarelo, opcionais em verde claro). <em>Baixar todos os modelos (.zip)</em> traz todos de uma vez, numerados na ordem recomendada.</p></section>
 
 <section class="cartao" id="gerar"><h2>Gerar horário</h2>
 <p>O gerador monta o horário automaticamente: coloca primeiro as aulas fixadas, depois as aulas mais difíceis (laboratório, docentes com poucos turnos livres),
@@ -53,10 +94,15 @@ sempre na posição com menor penalidade que não viole nenhuma premissa obrigat
 
 <section class="cartao" id="grade-manual"><h2>Horário manual</h2>
 <p>Em <strong>Horário manual</strong>, crie um horário manual, escolha o curso e a turma, clique numa disciplina da lista abaixo da grade e depois nos horários da grade semanal.
-Para tirar uma aula, passe o mouse sobre ela e use <strong>Retirar</strong>. Choques de turma, docente ou laboratório não são aceitos;
+Para tirar uma aula, passe o mouse sobre ela e use <strong>Retirar</strong> (no celular o botão fica sempre visível). Choques de turma, docente ou laboratório não são aceitos;
 ao escolher a disciplina, ficam em verde as células dentro da disponibilidade do docente e em cinza as de fora ou com regra de indisponibilidade dele. Choques, bloqueios e excesso de aulas impedem; o resto é aceito com aviso (fora da disponibilidade ou com regra do docente, docente sem almoço ou em 3 turnos no dia, laboratório indisponível,
 almoço da turma, disciplina de 3 tempos separada, tempos noturnos separados). Horários hachurados indicam que o docente já está em outra turma.</p>
-<p>Na tela <strong>Gerar horário</strong>, escolha o horário manual em “Usar horário manual”: o sistema não muda nenhuma aula colocada à mão e gera o restante.</p></section>
+<p>Na tela <strong>Gerar horário</strong>, escolha o horário manual em “Usar horário manual”: o sistema não muda nenhuma aula colocada à mão e gera o restante.</p>
+<p><strong>Tempo extra (cursos noturnos)</strong>: excepcionalmente, uma turma noturna pode ter um tempo a mais, o <strong>N5 (21h50–22h40)</strong>.
+Na grade da turma, clique em <em>+ Tempo extra</em> para mostrar a linha; aulas nesse tempo geram aviso. Cursos diurnos não podem usá-lo.</p>
+<p><strong>Publicar um horário feito à mão</strong>: no horário manual, use <em>Transformar em horário</em>. O sistema confere o que falta ou tem problema
+e cria uma versão em <strong>Horários</strong> (marcada como “manual”), que pode ser publicada como qualquer outra.
+Se depois ajustar o horário manual, use <em>Atualizar do manual</em> na versão (enquanto ela ainda for rascunho).</p></section>
 
 <section class="cartao" id="premissas"><h2>Premissas</h2>
 <p>São as regras consideradas na geração. Todas vêm marcadas; desmarque as que não quer considerar naquela versão (fica registrado no horário).
@@ -80,11 +126,59 @@ Qualquer versão pode ser <strong>baixada em planilha</strong> (.xlsx), com abas
 <p>A tela do horário mostra violações de regras obrigatórias (erros) e <strong>avisos</strong> das desejáveis. Use o filtro <em>Tipo de aviso</em> para ver só um tipo.
 Nos quadros, é possível <em>mover</em> uma aula (o sistema confere as regras) e <em>travar</em> uma aula para mantê-la nas próximas gerações.</p></section>
 
+<section class="cartao" id="regras"><h2>Regras de exceção e reservas</h2>
+<p>Em Cadastros › Regras de exceção ficam os <strong>bloqueios</strong> (gerais, como a reunião de quarta, de turma, de laboratório), as indisponibilidades e as aulas fixadas.</p>
+<p><strong>Reserva de horário para cursos/turmas</strong>: deixa as turmas escolhidas sem aula num dia e horário (clube de leitura, olimpíadas…).
+Ao marcar um curso, as turmas dele vêm marcadas; desmarque as que não terão a reserva. Os atalhos <em>Marcar 2º/3º anos dos integrados</em> marcam essas turmas de uma vez.
+No horário da turma, a célula mostra “Reservado:” e o motivo.</p>
+<p><strong>Grupos e docentes</strong> (opcional, na reserva): quando a reserva tem aula com docente — por exemplo, Inglês Nível 1 com Grupo A e Grupo B
+no mesmo horário, cada um com um docente —, informe um grupo por linha. O docente fica ocupado nesses horários (o gerador e o horário manual
+não colocam outra aula para ele), os tempos contam na carga horária dele e aparecem no horário do docente, na impressão e na planilha.</p></section>
+
 <section class="cartao" id="relatorios"><h2>Relatórios</h2>
 <p>Horários por turma, curso, todos os cursos, docente e todos os docentes, com os nomes completos das disciplinas. O relatório de todos os docentes traz um
-<strong>painel</strong>: comparação de aulas entre docentes da mesma área, evolução da carga por semestre e ocupações do perfil RAD (projetos, coordenação, direção).</p></section>
+<strong>painel</strong>: comparação de aulas entre docentes da mesma área, evolução da carga por semestre e ocupações do perfil RAD (projetos, coordenação, direção).</p>
+<p>Na <strong>impressão</strong>, o título de cada quadro (turma, aulas, disciplinas e sala) fica no cabeçalho, ao lado do logo, e cada quadro sai numa página.
+Quem não monta horários vê só o horário <strong>publicado</strong>.</p></section>
 
 <section class="cartao" id="laboratorios"><h2>Laboratórios</h2>
 <p>Cada laboratório tem uma <strong>área prioritária</strong>. O relatório de laboratórios mostra a ocupação semanal (aulas + atividades extras), com filtro por área ou laboratório.
 <strong>Atividades extras</strong> (monitoria, projetos, manutenção) são cadastradas em Cadastros › Atividades extras em laboratórios; o laboratório fica indisponível para aulas nesses horários.</p></section>
+
+<section class="cartao" id="grupos"><h2>Grupos de usuário</h2>
+<p>Cada usuário pertence a um ou mais grupos (Cadastros › Usuários). O que cada um pode fazer:</p>
+<table class="tabela">
+  <thead><tr><th>Grupo</th><th>Pode</th><th>Não pode</th></tr></thead>
+  <tbody>
+  <tr><td><strong>Administrador</strong></td>
+      <td>Tudo: todas as telas, criar, editar e excluir usuários, o painel Admin e o cartão <em>Sistema</em> da página inicial (atualizar o sistema, baixar cópia do banco, anotar a renovação do site).</td>
+      <td>—</td></tr>
+  <tr><td><strong>Direção de Ensino</strong></td>
+      <td>Todos os cadastros, importar planilhas, regras de exceção, gerar horário, horário manual, publicar, ver rascunhos, cabeçalho e rodapé dos relatórios, <strong>incluir</strong> usuários.</td>
+      <td>Editar ou excluir usuários (inclusive o administrador), criar administradores, atualizar o sistema, baixar o banco.</td></tr>
+  <tr><td><strong>Coordenação</strong></td>
+      <td>Incluir, editar e excluir <strong>turmas, disciplinas, matrizes e atribuições dos cursos que coordena</strong> (marcados no cadastro do usuário) e alocar docentes nesses cursos;
+          lançar preferências de turno e atividades de ensino dos docentes; consultar os demais cadastros; ver os relatórios do horário publicado.</td>
+      <td>Mexer em dados de outros cursos, gerar ou publicar horário, horário manual, importar planilhas, regras de exceção, ver rascunhos, gerenciar usuários.</td></tr>
+  <tr><td><strong>Professor</strong></td>
+      <td>Ver os relatórios do horário publicado (inclusive <em>Meu horário</em>) e, se o usuário estiver ligado ao seu cadastro de docente, preencher <em>Minhas preferências</em> de turno.</td>
+      <td>Cadastros, importação, geração, horário manual, rascunhos.</td></tr>
+  <tr><td><strong>Apoio</strong></td>
+      <td>Ver e imprimir os relatórios do horário publicado.</td>
+      <td>Todo o resto: cadastros, preferências, importação, geração, horário manual, rascunhos.</td></tr>
+  </tbody>
+</table>
+<p class="ajuda">Para ligar um usuário a um docente, edite o docente em Cadastros › Professores e escolha o usuário.</p></section>
+
+<section class="cartao" id="celular"><h2>Uso no celular</h2>
+<p>O menu fica atrás do botão <strong>☰ Menu</strong>. Tabelas e quadros de horário rolam para o lado com o dedo, com a coluna dos horários fixa.</p></section>
+
+<section class="cartao" id="sistema"><h2>Sistema: atualizar, cópia do banco e renovação</h2>
+<p>Só para o administrador, no cartão <strong>Sistema</strong> do fim da página inicial (no site hospedado):</p>
+<ul>
+  <li><strong>Atualizar sistema</strong>: busca a versão mais recente, aplica as mudanças no banco (só a estrutura; os dados lançados são mantidos) e recarrega o site.</li>
+  <li><strong>Baixar cópia do banco</strong>: salva no computador todos os dados do sistema. Guarde uma cópia de tempos em tempos.</li>
+  <li><strong>Renovei o site hoje</strong>: na conta gratuita do PythonAnywhere o site precisa ser renovado uma vez por mês (aba Web, botão da seção Validade).
+      Depois de renovar, clique no botão para o sistema anotar a data; uma semana antes do vencimento aparece um aviso no topo das telas.</li>
+</ul></section>
 {% endblock %}
