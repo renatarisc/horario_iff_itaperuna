@@ -709,3 +709,18 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .quadro-sala { margin: -.2rem 0 .5rem; font-size: 1rem; }
 /* Local da aula (sala e/ou laboratório) nos horários dos docentes: mesma fonte da turma. */
 .aula .local .lab { color: var(--cor-escura); font-weight: 600; }
+
+/* Escolha agrupada (regra de exceção: cursos por nível, turmas por curso) */
+.escolha-grupos { display: flex; flex-direction: column; gap: .75rem; margin-top: .6rem; }
+.escolha-grupo-titulo { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin-bottom: .3rem; }
+.escolha-opcoes { display: flex; flex-wrap: wrap; gap: .4rem; }
+.formulario .escolha-opcao { display: inline-flex; align-items: baseline; gap: .4rem; margin: 0; padding: .35rem .7rem; font-weight: 400; font-size: .88rem;
+  background: #fff; border: 1px solid var(--borda); border-radius: 999px; cursor: pointer; transition: background .12s, border-color .12s; }
+.formulario .escolha-opcao:hover { border-color: var(--amarelo); background: var(--creme-1); }
+.formulario .escolha-opcao input { margin: 0; align-self: center; accent-color: var(--verde-escuro); }
+.formulario .escolha-opcao b { font-weight: 700; }
+.formulario .escolha-opcao small { color: var(--suave); font-size: .75rem; }
+.formulario .escolha-opcao:has(input:checked) { background: var(--creme-3); border-color: var(--amarelo); }
+.formulario .escolha-opcao[hidden], .escolha-grupo[hidden] { display: none; }
+.escolha-aviso { font-size: .82rem; color: var(--suave); font-style: italic; margin-top: .3rem; }
+.escolha-aviso[hidden] { display: none; }

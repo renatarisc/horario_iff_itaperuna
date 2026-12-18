@@ -10,8 +10,16 @@
     {% for campo in form %}
       <div class="campo{% if campo.errors %} com-erro{% endif %}">
         {{ campo.label_tag }}
+        {% if cad.slug == "regras-excecao" and campo.name == "cursos" %}
+          {% if campo.help_text %}<div class="helptext">{{ campo.help_text|safe }}</div>{% endif %}
+          {% include "cadastros/_escolha_agrupada.html" with grupos=form.grupos_cursos %}
+        {% elif cad.slug == "regras-excecao" and campo.name == "turmas" %}
+          {% if campo.help_text %}<div class="helptext">{{ campo.help_text|safe }}</div>{% endif %}
+          {% include "cadastros/_escolha_agrupada.html" with grupos=form.grupos_turmas %}
+        {% else %}
         {{ campo }}
         {% if campo.help_text %}<div class="helptext">{{ campo.help_text|safe }}</div>{% endif %}
+        {% endif %}
         {{ campo.errors }}
       </div>
     {% endfor %}
@@ -53,16 +61,19 @@
   const campoTurmas = bloco("turmas");
   if (!campoTurmas || !semestre) return;
   const aviso = document.createElement("div");
-  aviso.className = "helptext";
-  campoTurmas.querySelector("label").after(aviso);
+  aviso.className = "escolha-aviso";
+  campoTurmas.querySelector(".escolha-grupos").before(aviso);
   function filtrarTurmas() {
     const cursos = new Set([...document.querySelectorAll("input[name='cursos']:checked")].map(c => c.value));
     let visiveis = 0;
     turmas.forEach(t => {
       const ok = !!semestre.value && cursos.has(t.dataset.curso) && t.dataset.semestre === semestre.value;
       if (!ok) t.checked = false;
-      t.parentElement.closest("div").hidden = !ok;
+      t.closest(".escolha-opcao").hidden = !ok;
       if (ok) visiveis++;
+    });
+    campoTurmas.querySelectorAll(".escolha-grupo").forEach(g => {
+      g.hidden = !g.querySelector(".escolha-opcao:not([hidden])");
     });
     aviso.textContent = !cursos.size ? "Marque um curso para ver as turmas."
       : !semestre.value ? "Escolha o semestre para ver as turmas (sem semestre, o bloqueio vale para todas as turmas dos cursos)."

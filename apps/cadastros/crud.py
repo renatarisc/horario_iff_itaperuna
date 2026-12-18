@@ -12,6 +12,7 @@ from typing import Callable
 from django import forms
 from django.contrib.auth.models import Group
 
+from apps.cadastros.choices import Nivel
 from apps.contas.models import Usuario
 from apps.horarios.models import AtividadeLaboratorio, HorarioAula, RegraExcecao
 
@@ -211,6 +212,34 @@ class RegraExcecaoForm(forms.ModelForm):
     @property
     def campos_por_tipo(self):
         return {str(k): v for k, v in self.CAMPOS_POR_TIPO.items()}
+
+    @staticmethod
+    def _instancia(w):
+        return getattr(w.data["value"], "instance", None)
+
+    @property
+    def grupos_cursos(self):
+        """Cursos agrupados por nível, para a tela mostrar blocos em vez de uma lista corrida."""
+        grupos = {n: [] for n in Nivel}
+        for w in self["cursos"].subwidgets:
+            c = self._instancia(w)
+            if c is not None:
+                grupos.setdefault(c.nivel, []).append(
+                    {"w": w, "sigla": c.sigla, "nome": c.nome, "extra": c.get_turno_display().split(" (")[0]})
+        return [{"titulo": Nivel(n).label, "itens": sorted(i, key=lambda x: x["nome"])}
+                for n, i in grupos.items() if i]
+
+    @property
+    def grupos_turmas(self):
+        """Turmas agrupadas por curso (a tela mostra só os cursos marcados e o semestre escolhido)."""
+        grupos = {}
+        for w in self["turmas"].subwidgets:
+            t = self._instancia(w)
+            if t is not None:
+                g = grupos.setdefault(t.curso_id, {"titulo": f"{t.curso.sigla} – {t.curso.nome}",
+                                                   "curso": t.curso_id, "itens": []})
+                g["itens"].append({"w": w, "sigla": str(t), "nome": "", "extra": ""})
+        return sorted(grupos.values(), key=lambda g: g["titulo"])
 
     def clean(self):
         dados = super().clean()

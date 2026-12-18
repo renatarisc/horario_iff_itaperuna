@@ -1,0 +1,12 @@
+<div class="escolha-grupos" id="id_{{ campo.name }}">
+  {% for g in grupos %}
+    <div class="escolha-grupo"{% if g.curso %} data-curso="{{ g.curso }}"{% endif %}>
+      <div class="escolha-grupo-titulo">{{ g.titulo }}</div>
+      <div class="escolha-opcoes">
+        {% for i in g.itens %}
+          <label class="escolha-opcao" for="{{ i.w.id_for_label }}">{{ i.w.tag }}<b>{{ i.sigla }}</b>{% if i.nome %}<span>{{ i.nome }}</span>{% endif %}{% if i.extra %}<small>{{ i.extra }}</small>{% endif %}</label>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
