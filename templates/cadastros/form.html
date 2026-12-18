@@ -8,7 +8,9 @@
   <form method="post">{% csrf_token %}
     {% if form.non_field_errors %}<ul class="lista erro">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     {% for campo in form %}
-      {% if cad.slug == "regras-excecao" and campo.name == "turmas" %}
+      {% if cad.slug == "regras-excecao" and campo.name == "ativa" %}
+        {# Vai para o fim, depois dos grupos e docentes. #}
+      {% elif cad.slug == "regras-excecao" and campo.name == "turmas" %}
         {# As turmas aparecem dentro do campo de cursos, sob cada curso marcado. #}
         {% if campo.errors %}<div class="campo com-erro">{{ campo.errors }}</div>{% endif %}
       {% else %}
@@ -25,7 +27,10 @@
       </div>
       {% endif %}
     {% endfor %}
-    {% if cad.slug == "regras-excecao" %}{% include "cadastros/_grupos_reserva.html" %}{% endif %}
+    {% if cad.slug == "regras-excecao" %}
+      {% include "cadastros/_grupos_reserva.html" %}
+      <div class="campo{% if form.ativa.errors %} com-erro{% endif %}">{{ form.ativa.label_tag }} {{ form.ativa }}{{ form.ativa.errors }}</div>
+    {% endif %}
     <div class="acoes">
       <button class="botao">Salvar</button>
       {% if not obj %}<button class="botao secundario" name="salvar_e_novo" value="1">Salvar e incluir outro</button>{% endif %}

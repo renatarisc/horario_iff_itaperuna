@@ -217,8 +217,9 @@ class RegraExcecaoForm(forms.ModelForm):
 
     class Meta:
         model = RegraExcecao
-        fields = ["tipo", "descricao", "semestre", "cursos", "turmas", "professor", "turma", "laboratorio", "atribuicao",
-                  "dia", "horarios", "ativa"]
+        # Cursos/turmas por último, logo antes dos grupos e docentes (a tela põe "Ativa" no fim).
+        fields = ["tipo", "descricao", "semestre", "professor", "turma", "laboratorio", "atribuicao",
+                  "dia", "horarios", "cursos", "turmas", "ativa"]
         widgets = {"horarios": forms.CheckboxSelectMultiple, "cursos": forms.CheckboxSelectMultiple,
                    "turmas": _CheckboxTurmas}
         help_texts = {"descricao": "Escolha o tipo para ver exemplos de motivo."}
