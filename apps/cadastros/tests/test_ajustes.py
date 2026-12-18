@@ -403,3 +403,29 @@ class CopiarParaManualTest(TestCase):
         resp = self.client.post(url, {"nome": "Só T1", "turmas": [self.t2.pk]})
         self.assertContains(resp, "Já existe um horário manual com este nome")
         self.assertEqual(GradeManual.objects.filter(nome="Só T1").count(), 1)
+
+
+class BloqueioPorCursoTelaTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("configurar_grupos", stdout=StringIO())
+        cls.diretor = get_user_model().objects.create_user("dir4", password="x")
+        cls.diretor.groups.add(Group.objects.get(name=DIRECAO))
+        cls.c1, cls.c2 = f.curso(), f.curso()
+
+    def test_incluir_bloqueio_por_curso(self):
+        self.client.force_login(self.diretor)
+        url = reverse("cadastros:novo", args=["regras-excecao"])
+        self.assertContains(self.client.get(url), "Bloqueio de aulas por curso")
+        tempos = list(HorarioAula.objects.filter(turno="T", ordem__in=[5, 6]).values_list("pk", flat=True))
+        dados = {"tipo": RegraExcecao.Tipo.BLOQUEIO_CURSO, "descricao": "Clube de Leitura",
+                 "dia": DiaSemana.QUINTA, "horarios": tempos, "ativa": "on"}
+        resp = self.client.post(url, dados)
+        self.assertContains(resp, "Escolha pelo menos um curso.")
+        resp = self.client.post(url, {**dados, "cursos": [self.c1.pk, self.c2.pk], "professor": f.professor().pk})
+        self.assertEqual(resp.status_code, 302)
+        regra = RegraExcecao.objects.get(tipo=RegraExcecao.Tipo.BLOQUEIO_CURSO)
+        self.assertCountEqual(regra.cursos.all(), [self.c1, self.c2])
+        self.assertCountEqual(regra.horarios.values_list("pk", flat=True), tempos)
+        self.assertEqual(regra.dia, DiaSemana.QUINTA)
+        self.assertIsNone(regra.professor)  # campo de outro tipo é descartado

@@ -43,6 +43,7 @@ class RegraExcecao(models.Model):
 
     class Tipo(models.TextChoices):
         BLOQUEIO_GERAL = "BLQ", "Bloqueio geral (nenhuma turma tem aula)"
+        BLOQUEIO_CURSO = "BCU", "Bloqueio de aulas por curso (nenhuma turma do curso tem aula)"
         PROFESSOR_INDISPONIVEL = "PRO", "Professor indisponível"
         TURMA_INDISPONIVEL = "TUR", "Turma sem aula"
         LABORATORIO_INDISPONIVEL = "LAB", "Laboratório indisponível"
@@ -69,6 +70,11 @@ class RegraExcecao(models.Model):
                                    blank=True, verbose_name="aula a fixar")
     curso = models.ForeignKey("cadastros.Curso", on_delete=models.CASCADE, null=True, blank=True,
                               help_text="Exceção por curso (todas as disciplinas do curso).")
+    cursos = models.ManyToManyField(
+        "cadastros.Curso", blank=True, related_name="bloqueios",
+        help_text="Cursos cujas turmas ficam sem aula no dia/horário (ex.: Clube de Leitura, "
+                  "preparação para olimpíadas).",
+    )
     disciplina = models.ForeignKey("cadastros.Disciplina", on_delete=models.CASCADE, null=True, blank=True,
                                    help_text="Opcional: restringe a exceção do curso a uma disciplina.")
     descricao = models.CharField("descrição/motivo", max_length=255)

@@ -151,6 +151,53 @@ class AtividadeLaboratorioForm(forms.ModelForm):
         return dados
 
 
+class RegraExcecaoForm(forms.ModelForm):
+    """Regra de exceção: a tela mostra só os campos que valem para o tipo escolhido."""
+
+    # Campo que identifica "quem" a regra atinge, por tipo (os demais são limpos ao salvar).
+    ALVOS = ["cursos", "professor", "turma", "laboratorio", "atribuicao"]
+    T = RegraExcecao.Tipo
+    CAMPOS_POR_TIPO = {
+        T.BLOQUEIO_GERAL: ["dia", "horarios"],
+        T.BLOQUEIO_CURSO: ["cursos", "dia", "horarios"],
+        T.PROFESSOR_INDISPONIVEL: ["professor", "dia", "horarios"],
+        T.TURMA_INDISPONIVEL: ["turma", "dia", "horarios"],
+        T.LABORATORIO_INDISPONIVEL: ["laboratorio", "dia", "horarios"],
+        T.FIXAR_AULA: ["atribuicao", "dia", "horarios"],
+        T.AULAS_JUNTAS: ["atribuicao"],
+        T.NOTURNO_SEPARADO: [],
+    }
+
+    class Meta:
+        model = RegraExcecao
+        fields = ["tipo", "descricao", "semestre", "cursos", "professor", "turma", "laboratorio", "atribuicao",
+                  "dia", "horarios", "ativa"]
+        widgets = {"horarios": forms.CheckboxSelectMultiple, "cursos": forms.CheckboxSelectMultiple}
+        help_texts = {"descricao": "Ex.: Clube de Leitura, preparação para olimpíadas, reunião pedagógica."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["cursos"].queryset = Curso.objects.order_by("sigla")
+        self.fields["cursos"].label = "Cursos com o bloqueio"
+        self.fields["horarios"].label = "Horários"
+
+    @property
+    def campos_por_tipo(self):
+        return {str(k): v for k, v in self.CAMPOS_POR_TIPO.items()}
+
+    def clean(self):
+        dados = super().clean()
+        tipo = dados.get("tipo")
+        if tipo in self.CAMPOS_POR_TIPO:
+            usados = self.CAMPOS_POR_TIPO[tipo]
+            for campo in self.ALVOS:
+                if campo not in usados and campo in dados:
+                    dados[campo] = Curso.objects.none() if campo == "cursos" else None
+        if tipo == self.T.BLOQUEIO_CURSO and not dados.get("cursos"):
+            self.add_error("cursos", "Escolha pelo menos um curso.")
+        return dados
+
+
 class _SelectTurma(forms.Select):
     """Cada turma leva curso e ano/período, usados para filtrar as disciplinas na tela."""
 
@@ -315,16 +362,16 @@ CADASTROS = [
     Cadastro("horarios-aula", HorarioAula, "Horário", campos=["turno", "ordem", "inicio", "fim", "apos_intervalo"],
              colunas=[("Tempo", "chave"), ("Turno", "turno"), ("Início", "inicio"), ("Fim", "fim"),
                       ("Após o intervalo", lambda o: _sim(o.apos_intervalo))], filtros=["turno"]),
-    Cadastro("regras-excecao", RegraExcecao, "Horário",
-             campos=["tipo", "descricao", "semestre", "dia", "horarios", "professor", "turma", "laboratorio",
-                     "atribuicao", "ativa"],
-             colunas=[("Descrição", "descricao"), ("Tipo", "tipo"), ("Semestre", lambda o: o.semestre or "todos"),
+    Cadastro("regras-excecao", RegraExcecao, "Horário", form_class=RegraExcecaoForm,
+             colunas=[("Descrição", "descricao"), ("Tipo", "tipo"),
+                      ("Cursos", lambda o: ", ".join(c.sigla for c in o.cursos.all())),
+                      ("Semestre", lambda o: o.semestre or "todos"),
                       ("Dia", lambda o: o.get_dia_display() if o.dia is not None else "todos"),
                       ("Horários", lambda o: ", ".join(h.chave for h in o.horarios.all()) or "dia todo"),
                       ("Ativa", lambda o: _sim(o.ativa))],
              busca=["descricao", "professor__nome"], filtros=["tipo", "semestre", "ativa"],
              select_related=["semestre"],
-             descricao="Bloqueios, indisponibilidades e aulas fixadas."),
+             descricao="Bloqueios (gerais, por curso, de turma...), indisponibilidades e aulas fixadas."),
     # ---- Acesso
     Cadastro("usuarios", Usuario, "Acesso", form_class=UsuarioForm,
              colunas=[("Usuário", "username"), ("Nome", "get_full_name"), ("E-mail", "email"),

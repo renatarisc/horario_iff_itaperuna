@@ -10,12 +10,17 @@ from apps.horarios.services.contexto import definir_almocos
 DIAS = list(DiaSemana)
 
 
-def _bloqueios_gerais(semestre):
-    """Posições (dia, horario_id) -> motivo, para regras de bloqueio geral."""
+def _bloqueios_gerais(semestre, curso=None):
+    """Posições (dia, horario_id) -> motivo, para regras de bloqueio geral
+    (e, com `curso`, também os bloqueios por curso que o incluem)."""
     todos_ids = list(HorarioAula.objects.values_list("id", flat=True))
+    T = RegraExcecao.Tipo
+    filtro = Q(tipo=T.BLOQUEIO_GERAL)
+    if curso is not None:
+        filtro |= Q(tipo=T.BLOQUEIO_CURSO, cursos=curso)
     regras = RegraExcecao.objects.filter(
-        Q(semestre__isnull=True) | Q(semestre=semestre), ativa=True, tipo=RegraExcecao.Tipo.BLOQUEIO_GERAL
-    ).prefetch_related("horarios")
+        Q(semestre__isnull=True) | Q(semestre=semestre), filtro, ativa=True
+    ).distinct().prefetch_related("horarios")
     bloqueios = {}
     for r in regras:
         dias = [d.value for d in DIAS] if r.dia is None else [r.dia]
@@ -36,7 +41,7 @@ def posicoes_do_pedido(request) -> set:
     return marcar
 
 
-def _quadro(grade, aulas, turnos, almoco=None, extras=None, marcar=frozenset()):
+def _quadro(grade, aulas, turnos, almoco=None, extras=None, marcar=frozenset(), curso=None):
     """`extras`: (dia, horario_id) -> textos de atividades que não são aulas (ex.: atividades de laboratório).
     `marcar`: posições (dia, horario_id) de um problema, destacadas em vermelho."""
     aulas = list(aulas)
@@ -48,7 +53,7 @@ def _quadro(grade, aulas, turnos, almoco=None, extras=None, marcar=frozenset()):
     celulas = defaultdict(list)
     for a in aulas:
         celulas[(a.horario_id, a.dia)].append(a)
-    bloqueios = _bloqueios_gerais(grade.semestre)
+    bloqueios = _bloqueios_gerais(grade.semestre, curso)
     linhas = []
     for h in HorarioAula.objects.filter(turno__in=turnos).order_by("inicio"):
         linhas.append({
@@ -77,7 +82,8 @@ def grade_da_turma(grade, turma, marcar=frozenset()):
     if len(turma.curso.turnos) > 1:
         turmas = list(grade.semestre.turmas.select_related("curso"))
         almoco = definir_almocos(turmas).get(turma.id)
-    quadro = _quadro(grade, _aulas(grade).filter(turma=turma), turma.curso.turnos, almoco, marcar=marcar)
+    quadro = _quadro(grade, _aulas(grade).filter(turma=turma), turma.curso.turnos, almoco, marcar=marcar,
+                     curso=turma.curso)
     quadro["titulo"] = str(turma)
     quadro["sala"] = turma.sala
     return quadro

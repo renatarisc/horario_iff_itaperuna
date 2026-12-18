@@ -42,13 +42,16 @@ def _bloqueios_gerais(semestre) -> dict[tuple[int, int], str]:
     return bloqueios
 
 
-def _bloqueios_turma(semestre, turma_id) -> dict[tuple[int, int], str]:
+def _bloqueios_turma(semestre, turma) -> dict[tuple[int, int], str]:
+    """Bloqueios da turma: regras "turma sem aula" e "bloqueio por curso" do curso da turma."""
     todos = list(HorarioAula.objects.values_list("id", flat=True))
     bloqueios = {}
+    T = RegraExcecao.Tipo
     regras = RegraExcecao.objects.filter(
-        Q(semestre__isnull=True) | Q(semestre=semestre), ativa=True, tipo=RegraExcecao.Tipo.TURMA_INDISPONIVEL,
-        turma_id=turma_id,
-    ).prefetch_related("horarios")
+        Q(semestre__isnull=True) | Q(semestre=semestre), ativa=True,
+    ).filter(
+        Q(tipo=T.TURMA_INDISPONIVEL, turma_id=turma.id) | Q(tipo=T.BLOQUEIO_CURSO, cursos=turma.curso_id),
+    ).distinct().prefetch_related("horarios")
     for r in regras:
         dias = [d.value for d in DIAS] if r.dia is None else [r.dia]
         for d in dias:
@@ -66,7 +69,7 @@ def colocar(grade: GradeManual, atribuicao: Atribuicao, dia: int, horario: Horar
     if horario.turno not in turma.curso.turnos:
         return Resultado(f"{horario.chave} está fora do turno do curso.")
     pos = (dia, horario.id)
-    motivo = _bloqueios_gerais(grade.semestre).get(pos) or _bloqueios_turma(grade.semestre, turma.id).get(pos)
+    motivo = _bloqueios_gerais(grade.semestre).get(pos) or _bloqueios_turma(grade.semestre, turma).get(pos)
     if motivo:
         return Resultado(f"Horário bloqueado: {motivo}.")
     aulas = AulaManual.objects.filter(grade=grade)
@@ -244,7 +247,7 @@ def montar_tela(grade: GradeManual, turma):
     celulas = defaultdict(list)
     for a in da_turma:
         celulas[(a.dia, a.horario_id)].append(a)
-    bloqueios = {**_bloqueios_gerais(grade.semestre), **_bloqueios_turma(grade.semestre, turma.id)}
+    bloqueios = {**_bloqueios_gerais(grade.semestre), **_bloqueios_turma(grade.semestre, turma)}
     linhas = []
     for h in HorarioAula.objects.filter(turno__in=turma.curso.turnos).order_by("inicio"):
         linhas.append({

@@ -241,12 +241,13 @@ def carregar_contexto(semestre, desativadas=()) -> Contexto:
     regras = (
         RegraExcecao.objects.filter(ativa=True)
         .filter(semestre__isnull=True) | RegraExcecao.objects.filter(ativa=True, semestre=semestre)
-    ).prefetch_related("horarios").select_related("atribuicao__disciplina")
+    ).prefetch_related("horarios", "cursos").select_related("atribuicao__disciplina")
     T = RegraExcecao.Tipo
+    curso_da_turma = {t.id: t.curso_id for t in turmas}
     for r in regras:
         if r.tipo == T.PROFESSOR_INDISPONIVEL and not ctx.ativa("regras_docente"):
             continue
-        if r.tipo in (T.BLOQUEIO_GERAL, T.TURMA_INDISPONIVEL, T.LABORATORIO_INDISPONIVEL) \
+        if r.tipo in (T.BLOQUEIO_GERAL, T.BLOQUEIO_CURSO, T.TURMA_INDISPONIVEL, T.LABORATORIO_INDISPONIVEL) \
                 and not ctx.ativa("bloqueios"):
             continue
         if r.tipo == T.FIXAR_AULA and not ctx.ativa("fixacoes"):
@@ -260,6 +261,11 @@ def carregar_contexto(semestre, desativadas=()) -> Contexto:
         posicoes = _expandir(r, slots)
         if r.tipo == T.BLOQUEIO_GERAL:
             ctx.bloqueio_geral.update(posicoes)
+        elif r.tipo == T.BLOQUEIO_CURSO:
+            cursos = {c.id for c in r.cursos.all()}
+            for turma_id, curso_id in curso_da_turma.items():
+                if curso_id in cursos:
+                    ctx.bloqueio_turma[turma_id].update(posicoes)
         elif r.tipo == T.TURMA_INDISPONIVEL:
             ctx.bloqueio_turma[r.turma_id].update(posicoes)
         elif r.tipo == T.PROFESSOR_INDISPONIVEL:

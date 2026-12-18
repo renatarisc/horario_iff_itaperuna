@@ -98,6 +98,25 @@ class GeradorTest(TestCase):
         self.assertCountEqual(chaves(grade), [(DiaSemana.SEXTA, "M1"), (DiaSemana.SEXTA, "M2")])
         self.assertTrue(all(x.fixada for x in grade.aulas.all()))
 
+    def test_bloqueio_por_curso(self):
+        bloqueado = f.curso(TurnoCurso.VESPERTINO)
+        livre = f.curso(TurnoCurso.VESPERTINO)
+        t1, t2 = f.turma(self.sem, bloqueado), f.turma(self.sem, livre)
+        f.atribuir(t1, f.professor(), 4)
+        f.atribuir(t2, f.professor(), 4)
+        tarde = HorarioAula.objects.filter(turno="T", ordem__lte=4)
+        regra = RegraExcecao.objects.create(tipo=RegraExcecao.Tipo.BLOQUEIO_CURSO, semestre=self.sem,
+                                            dia=DiaSemana.SEGUNDA, descricao="Clube de Leitura")
+        regra.cursos.set([bloqueado])
+        regra.horarios.set(tarde)
+        from apps.horarios.services.contexto import carregar_contexto
+        ctx = carregar_contexto(self.sem)
+        posicoes = {(DiaSemana.SEGUNDA, h.id) for h in tarde}
+        self.assertTrue(posicoes <= ctx.bloqueio_turma[t1.id])
+        self.assertFalse(posicoes & ctx.bloqueio_turma.get(t2.id, set()))
+        grade = self.gerar()
+        self.assertFalse({(DiaSemana.SEGUNDA, h.chave) for h in tarde} & set(chaves(grade, turma=t1)))
+
 
 class TresTemposETemposVagosTest(TestCase):
     def setUp(self):

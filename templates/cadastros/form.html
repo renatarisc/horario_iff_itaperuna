@@ -24,6 +24,31 @@
     </div>
   </form>
 </div>
+{% if cad.slug == "regras-excecao" %}
+{{ form.campos_por_tipo|json_script:"campos-por-tipo" }}
+<script>
+// Mostra só os campos que valem para o tipo de regra escolhido.
+(function () {
+  const tipo = document.getElementById("id_tipo");
+  if (!tipo) return;
+  const mapa = JSON.parse(document.getElementById("campos-por-tipo").textContent);
+  const variaveis = [...new Set(Object.values(mapa).flat().concat(["cursos", "professor", "turma", "laboratorio", "atribuicao", "dia", "horarios"]))];
+  function bloco(nome) {
+    const el = document.querySelector("[name='" + nome + "']");
+    return el && el.closest(".campo");
+  }
+  function atualizar() {
+    const usados = mapa[tipo.value];
+    variaveis.forEach(nome => {
+      const b = bloco(nome);
+      if (b) b.hidden = !!usados && !usados.includes(nome);
+    });
+  }
+  tipo.addEventListener("change", atualizar);
+  atualizar();
+})();
+</script>
+{% endif %}
 {% if cad.slug == "atribuicoes" %}
 <script>
 // Disciplinas possíveis para a turma escolhida: mesmo curso e ano/período, ainda não atribuídas à turma.
