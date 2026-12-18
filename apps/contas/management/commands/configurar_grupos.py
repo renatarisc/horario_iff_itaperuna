@@ -5,7 +5,7 @@ from apps.contas.grupos import PERMISSOES
 
 
 class Command(BaseCommand):
-    help = "Cria/atualiza os grupos de acesso (Direção de Ensino, Coordenação, Professor)."
+    help = "Cria/atualiza os grupos de acesso (Direção de Ensino, Coordenação, Professor, Apoio)."
 
     def handle(self, *args, **options):
         for nome, codigos in PERMISSOES.items():

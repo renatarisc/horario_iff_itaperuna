@@ -6,6 +6,7 @@ Aplicados pelo comando `python manage.py configurar_grupos` (idempotente).
 DIRECAO = "Direção de Ensino"
 COORDENACAO = "Coordenação"
 PROFESSOR = "Professor"
+APOIO = "Apoio"
 
 _CADASTROS = [
     "semestreletivo", "areaconhecimento", "perfilrad", "curso", "turma", "disciplina",
@@ -33,4 +34,7 @@ PERMISSOES = {
     ),
     # Consulta horários; preferências são preenchidas pela tela própria.
     PROFESSOR: _todas("horarios", ["gradehorario", "aula", "horarioaula"], acoes=("view",)),
+    # Só vê e imprime os relatórios do horário publicado: os relatórios pedem apenas login, então o
+    # grupo não precisa de permissão nenhuma (e assim não abre cadastros nem as telas de montar horário).
+    APOIO: [],
 }

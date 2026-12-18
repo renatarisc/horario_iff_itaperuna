@@ -104,3 +104,26 @@ class DirecaoIncluiUsuarioTest(TestCase):
                                           {"username": "x", "senha": "Outra-senha-123"}).status_code, 403)
         self.assertEqual(self.client.post(reverse("cadastros:excluir", args=["usuarios", self.admin.pk])).status_code, 403)
         self.assertTrue(get_user_model().objects.filter(pk=self.admin.pk, username="adm2").exists())
+
+
+class GrupoApoioTest(TestCase):
+    """O grupo Apoio só vê e imprime relatórios."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("configurar_grupos", stdout=StringIO())
+        f.semestre()
+        cls.apoio = get_user_model().objects.create_user("apoio", password="x")
+        cls.apoio.groups.add(Group.objects.get(name="Apoio"))
+
+    def test_so_relatorios(self):
+        self.client.force_login(self.apoio)
+        inicio = self.client.get(reverse("relatorios:indice"))
+        self.assertEqual(inicio.status_code, 200)
+        for item in ("Horário manual", "Gerar horário", "Importar planilhas", "Cadastros", "Minhas preferências"):
+            self.assertNotContains(inicio, f">{item}</a>")
+        bloqueadas = [reverse("cadastros:indice"), reverse("cadastros:lista", args=["turmas"]),
+                      reverse("horarios:gerar"), reverse("horarios:manual_lista"), reverse("horarios:lista"),
+                      reverse("importacao:importar"), reverse("cadastros:novo", args=["usuarios"])]
+        for url in bloqueadas:
+            self.assertEqual(self.client.get(url).status_code, 403, url)
