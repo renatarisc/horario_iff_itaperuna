@@ -558,6 +558,7 @@ form.inline { display: inline; margin: 0; }
 .manual-quadro h2 small { font-weight: 400; color: var(--suave); font-size: .8rem; }
 .manual-erro { background: #fbe9e7; border-left: 4px solid var(--erro); color: var(--erro); padding: .45rem .75rem; border-radius: 6px; margin-bottom: .5rem; font-weight: 600; }
 .quadro.manual td { height: 2.9rem; position: relative; }
+.quadro.manual td.livre { vertical-align: middle; }
 .quadro.manual .aula { padding-right: 3.6rem; }
 .quadro.manual .aula.fixada strong::after { content: ""; }
 .quadro.manual .manual-remover { position: absolute; top: .3rem; right: .3rem; margin: 0; opacity: 0; transition: opacity .15s; }
