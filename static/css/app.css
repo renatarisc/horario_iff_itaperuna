@@ -111,6 +111,7 @@ h2:has(+ .subtitulo-cartao) { margin-bottom: .1rem; }
 .quadro thead th { background: var(--lousa); color: #fff; font-weight: 600; }
 .quadro tbody th { width: 105px; white-space: nowrap; font-weight: 500; vertical-align: middle; }
 .quadro tr.intervalo td { background: var(--amarelo-claro); text-align: center; vertical-align: middle; color: var(--verde-abas); font-size: .75rem; padding: .1rem; }
+.quadro tr.intervalo th { background: var(--amarelo-claro); padding: .1rem .3rem; }
 .quadro tr.almoco td { background: var(--amarelo-claro); vertical-align: middle; }
 .quadro td.bloqueado { background: var(--celula-bloqueada); }
 .quadro td.choque { background: #fbe9e7; }
@@ -606,7 +607,7 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   --celula-liberada: #CDE8D2; --celula-liberada-borda: #7FB58A;
   --celula-indisponivel: #F1F2EF; --celula-indisponivel-texto: #9AA19A;
   /* Bloqueios e reservas: lilás, para não confundir com o cinza de "fora da disponibilidade". */
-  --celula-bloqueada: #E6DDF3; --celula-bloqueada-texto: #5A4778;
+  --celula-bloqueada: #D3C3EE; --celula-bloqueada-texto: #3F2C66;
   --celula-mesma: var(--creme-2);
 }
 .quadro.manual td.bloqueado { background: var(--celula-bloqueada); vertical-align: middle; }
@@ -621,7 +622,7 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .amostra.alvo { background: var(--celula-liberada); border-color: var(--celula-liberada-borda) !important; }
 .amostra.indisponivel { background: var(--celula-indisponivel); }
 .amostra.ocupado { background: repeating-linear-gradient(135deg, #FFFFFF 0 3px, #C9CDC6 3px 5px); }
-.amostra.bloqueado { background: var(--celula-bloqueada); border-color: #C9BBDF !important; }
+.amostra.bloqueado { background: var(--celula-bloqueada); border-color: #B3A0D6 !important; }
 .amostra.mesma { background: var(--celula-mesma); }
 .manual-legenda-tela { display: flex; flex-wrap: wrap; gap: .35rem 1rem; list-style: none; padding: 0; margin: .5rem 0 0; font-size: .8rem; color: var(--suave); }
 .manual-legenda-tela li { display: flex; align-items: center; gap: .35rem; }

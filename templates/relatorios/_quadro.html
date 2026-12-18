@@ -6,7 +6,7 @@
     <thead><tr><th>Horário</th>{% for d in q.dias %}<th>{{ d.label }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for linha in q.linhas %}
-      {% if linha.intervalo_antes %}<tr class="intervalo"><td colspan="6">Intervalo</td></tr>{% endif %}
+      {% if linha.intervalo_antes %}<tr class="intervalo"><th>{% if linha.intervalo %}{{ linha.intervalo.0|time:"H:i" }}–{{ linha.intervalo.1|time:"H:i" }}{% endif %}</th><td colspan="5">Intervalo</td></tr>{% endif %}
       <tr{% if linha.almoco %} class="almoco"{% endif %}>
         <th>{{ linha.horario.inicio|time:"H:i" }}–{{ linha.horario.fim|time:"H:i" }}</th>
         {% for c in linha.celulas %}
