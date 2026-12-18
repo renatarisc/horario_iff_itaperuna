@@ -20,7 +20,7 @@
   --creme-4: #F0D788;  /* Claro 2: bordas em creme */
   --creme-5: #EDCD6D;  /* Claro 1: o tom mais forte antes do amarelo */
   /* verde-lousa clarinho: 12% do #28372C com branco (teste) */
-  --verde-lousa-claro: #E5E7E6;  /* linha da tabela e item de menu sob o mouse, rodapé de totais, intervalo na grade */
+  --verde-lousa-claro: #E5E7E6;  /* linha da tabela e item de menu sob o mouse, rodapé de totais */
   --creme: var(--creme-1); --creme-claro: var(--creme-2); --creme-medio: var(--creme-3); --creme-borda: var(--creme-4);
   --cor: var(--verde-abas); --cor-escura: var(--verde-escuro); --cor-clara: var(--creme-3);
   --amarelo-escuro: #D4AC33; --amarelo-claro: var(--creme-3); --bege: var(--verde-lousa-claro); --verde-claro: var(--creme-3);
@@ -110,8 +110,8 @@ h2:has(+ .subtitulo-cartao) { margin-bottom: .1rem; }
 .quadro th, .quadro td { border: 1px solid var(--borda); padding: .3rem; vertical-align: top; font-size: .85rem; }
 .quadro thead th { background: var(--lousa); color: #fff; font-weight: 600; }
 .quadro tbody th { width: 105px; white-space: nowrap; font-weight: 500; vertical-align: middle; }
-.quadro tr.intervalo td { background: var(--bege); text-align: center; color: var(--verde-abas); font-size: .75rem; padding: .1rem; }
-.quadro tr.almoco td { background: var(--amarelo-claro); }
+.quadro tr.intervalo td { background: var(--amarelo-claro); text-align: center; vertical-align: middle; color: var(--verde-abas); font-size: .75rem; padding: .1rem; }
+.quadro tr.almoco td { background: var(--amarelo-claro); vertical-align: middle; }
 .quadro td.bloqueado { background: #E3E5DE; }
 .quadro td.choque { background: #fbe9e7; }
 .quadro td.bloqueado { vertical-align: middle; }
@@ -563,6 +563,7 @@ form.inline { display: inline; margin: 0; }
 .manual-alvo { all: unset; display: block; width: 100%; text-align: center; color: var(--suave); font-size: .75rem; opacity: 0; cursor: copy; }
 td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(--cor-escura); font-weight: 600; }
 .manual-alvo:focus-visible { outline: 2px solid var(--amarelo); }
+.manual-alvo[hidden] { display: none; }
 .manual-limpar { margin-top: .6rem; text-align: right; }
 .manual-disciplinas { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; padding: .9rem; }
 .manual-disciplinas h2 { font-size: 1rem; margin-bottom: .2rem; }
