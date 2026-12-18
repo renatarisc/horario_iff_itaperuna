@@ -99,3 +99,45 @@ class BaixarBancoTest(TestCase):
         self.client.force_login(self.comum)
         self.assertNotContains(self.client.get(reverse("core:inicio")), "Baixar cópia do banco")
         self.assertEqual(self.client.get(reverse("core:baixar_banco")).status_code, 403)
+
+
+@override_settings(DEBUG=False, SECURE_SSL_REDIRECT=False)
+class RenovacaoSiteTest(TestCase):
+    """Aviso de renovar o PythonAnywhere e o botão "Renovei o site hoje" (só administrador)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.admin = User.objects.create_superuser("admin-renova", password="x")
+        cls.comum = User.objects.create_user("comum-renova", password="x")
+
+    def setUp(self):
+        self.versao = mock.patch.object(atualizacao, "versao", lambda: "x")
+        self.versao.start()
+        self.addCleanup(self.versao.stop)
+
+    def test_renovei_anota_um_mes_e_aviso_aparece_perto_do_vencimento(self):
+        from datetime import date, timedelta
+
+        from apps.core.models import ConfiguracaoSistema, um_mes_depois
+
+        self.assertEqual(um_mes_depois(date(2027, 1, 31)), date(2027, 2, 28))
+        self.assertEqual(um_mes_depois(date(2027, 12, 10)), date(2028, 1, 10))
+        self.client.force_login(self.admin)
+        inicio = self.client.get(reverse("core:inicio"))
+        self.assertContains(inicio, "Validade do site ainda não anotada")
+        self.assertNotContains(inicio, "se não for renovado")
+
+        resp = self.client.post(reverse("core:renovei_site"), {"next": "https://outro.site/"}, follow=True)
+        self.assertEqual(resp.redirect_chain[-1][0], reverse("core:inicio"))
+        self.assertContains(resp, "O site vale até")
+        self.assertNotContains(resp, "se não for renovado")  # longe do vencimento
+
+        ConfiguracaoSistema.objects.filter(pk=1).update(validade_site=date.today() + timedelta(days=5))
+        self.assertContains(self.client.get(reverse("cadastros:indice")), "se não for renovado")
+        ConfiguracaoSistema.objects.filter(pk=1).update(validade_site=date.today() - timedelta(days=1))
+        self.assertContains(self.client.get(reverse("core:inicio")), "A hospedagem do site venceu")
+
+        self.client.force_login(self.comum)
+        self.assertNotContains(self.client.get(reverse("core:inicio")), "hospedagem do site venceu")
+        self.assertEqual(self.client.post(reverse("core:renovei_site")).status_code, 403)

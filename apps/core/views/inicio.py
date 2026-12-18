@@ -8,10 +8,13 @@ from django.contrib.auth.mixins import UserPassesTestMixin
 from django.http import Http404, HttpResponse
 from django.utils import timezone
 from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import TemplateView
 
 from apps.core import atualizacao
+from apps.core.models import ConfiguracaoSistema, um_mes_depois
 
 from apps.cadastros.models import Atribuicao, Professor, SemestreLetivo, Turma
 from apps.horarios.models import GradeHorario
@@ -40,6 +43,7 @@ class InicioView(TemplateView):
             if not settings.DEBUG:
                 ctx["pode_atualizar"] = True
                 ctx["versao"] = atualizacao.versao()
+                ctx["validade_site"] = ConfiguracaoSistema.atual().validade_site
         return ctx
 
 
@@ -97,3 +101,19 @@ class BaixarBancoView(UserPassesTestMixin, View):
         resp = HttpResponse(conteudo, content_type="application/octet-stream")
         resp["Content-Disposition"] = f'attachment; filename="{nome}"'
         return resp
+
+
+class RenoveiSiteView(UserPassesTestMixin, View):
+    """Anota que a hospedagem foi renovada hoje: na conta gratuita do PythonAnywhere ela vale mais um mês."""
+
+    def test_func(self):
+        return self.request.user.is_superuser
+
+    def post(self, request):
+        validade = um_mes_depois(timezone.localdate())
+        ConfiguracaoSistema.objects.update_or_create(pk=1, defaults={"validade_site": validade})
+        messages.success(request, f"Anotado: o site vale até {validade:%d/%m/%Y}. O sistema avisa uma semana antes.")
+        proximo = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(proximo, {request.get_host()}, require_https=request.is_secure()):
+            proximo = reverse("core:inicio")
+        return redirect(proximo)

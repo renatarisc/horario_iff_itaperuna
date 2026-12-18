@@ -30,11 +30,15 @@
   <div class="cartao">
     <h2>Sistema</h2>
     <p class="ajuda">{% if versao %}Em uso: <strong>{{ versao }}</strong>. {% endif %}{% if pode_atualizar %}“Atualizar sistema” busca a versão mais recente no GitHub, aplica as mudanças e recarrega o site (pode levar até um minuto). {% endif %}{% if pode_baixar_banco %}“Baixar cópia do banco” salva no seu computador todos os dados do sistema, para guardar como backup.{% endif %}</p>
+    {% if pode_atualizar %}<p class="ajuda">{% if validade_site %}O site vale até <strong>{{ validade_site|date:"d/m/Y" }}</strong>.{% else %}<strong>Validade do site ainda não anotada.</strong>{% endif %} Na conta gratuita do PythonAnywhere é preciso renovar uma vez por mês, na aba Web. Depois de renovar, clique em “Renovei o site hoje” para o sistema anotar a nova data e avisar uma semana antes.</p>{% endif %}
     <div class="acoes">
       {% if pode_atualizar %}
       <form method="post" action="{% url 'core:atualizar_sistema' %}" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Atualizando…';">{% csrf_token %}
         <button class="botao">Atualizar sistema</button>
       </form>
+      {% endif %}
+      {% if pode_atualizar %}
+      <form method="post" action="{% url 'core:renovei_site' %}">{% csrf_token %}<button class="botao secundario">Renovei o site hoje</button></form>
       {% endif %}
       {% if pode_baixar_banco %}
       <form method="get" action="{% url 'core:baixar_banco' %}"><button class="botao secundario">Baixar cópia do banco</button></form>

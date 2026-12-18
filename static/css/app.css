@@ -846,3 +846,9 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   .manual-curso select { width: 100%; max-width: 100%; }
   .manual-renomear form { position: fixed; left: .75rem; right: .75rem; top: auto; min-width: 0; margin-top: .4rem; }
 }
+
+/* Aviso de renovar a hospedagem (só administrador, perto do vencimento) */
+.aviso-renovacao { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; }
+.aviso-renovacao-acoes { display: inline-flex; gap: .5rem; flex-wrap: wrap; }
+.aviso-renovacao-acoes form { margin: 0; }
+.aviso-renovacao .botao:not(.secundario) { background: var(--verde-escuro); border-color: var(--verde-escuro); color: #fff; }

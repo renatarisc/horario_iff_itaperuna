@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#28372C">
   <link rel="icon" type="image/png" href="{% static 'img/teacher-clock-favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'img/teacher-clock-apple-touch-icon.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=teacher-clock-95">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=teacher-clock-96">
 </head>
 <body class="{% block classe_body %}{% endblock %}">
 {% if user.is_authenticated %}
@@ -54,6 +54,16 @@
 </header>
 {% endif %}
 <main>
+  {% if aviso_renovacao %}
+  <div class="msg msg-warning aviso-renovacao nao-imprimir" role="alert">
+    <strong>{% if aviso_renovacao.dias < 0 %}A hospedagem do site venceu em {{ aviso_renovacao.validade|date:"d/m" }}.{% else %}O site sai do ar em {{ aviso_renovacao.validade|date:"d/m" }} se não for renovado.{% endif %}</strong>
+    Na aba Web do PythonAnywhere, clique no botão amarelo da seção “Validade” (Run until 1 month from today).
+    <span class="aviso-renovacao-acoes">
+      <a class="botao secundario pequeno" href="https://www.pythonanywhere.com/" target="_blank" rel="noopener">Abrir o PythonAnywhere</a>
+      <form method="post" action="{% url 'core:renovei_site' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="botao pequeno">Já renovei</button></form>
+    </span>
+  </div>
+  {% endif %}
   {% for m in messages %}<div class="msg msg-{{ m.tags }}" role="status"><span>{{ m }}</span><button type="button" class="msg-fechar" aria-label="Fechar aviso" title="Fechar">×</button></div>{% endfor %}
   {% if relatorio_impresso %}{% with cab=config_relatorio.cabecalho %}
   {% comment %}Na impressão, a tabela repete os espaços do cabeçalho e do rodapé em todas as páginas.{% endcomment %}
