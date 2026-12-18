@@ -24,6 +24,12 @@ def _semestre():
 
 
 class GradeManualListaView(PermissionRequiredMixin, View):
+    def dispatch(self, request, *args, **kwargs):
+        if SemestreLetivo.atual() is None and request.user.is_authenticated:
+            messages.warning(request, "Cadastre um semestre letivo antes de fazer o horário manual.")
+            return redirect("cadastros:novo", "semestres")
+        return super().dispatch(request, *args, **kwargs)
+
     permission_required = PERMISSAO
 
     def get(self, request, form=None):

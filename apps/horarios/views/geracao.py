@@ -52,8 +52,9 @@ class GerarGradeView(PermissionRequiredMixin, FormView):
 
     def dispatch(self, request, *args, **kwargs):
         self.semestre = SemestreLetivo.atual()
-        if self.semestre is None:
-            raise Http404("Cadastre um semestre letivo antes de gerar o horário.")
+        if self.semestre is None and request.user.is_authenticated:
+            messages.warning(request, "Cadastre um semestre letivo antes de gerar o horário.")
+            return redirect("cadastros:novo", "semestres")
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):
