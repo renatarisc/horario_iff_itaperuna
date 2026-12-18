@@ -46,6 +46,33 @@
   }
   tipo.addEventListener("change", atualizar);
   atualizar();
+
+  // Turmas: só as dos cursos marcados e do semestre escolhido. Desmarcar o curso desmarca suas turmas.
+  const semestre = document.getElementById("id_semestre");
+  const turmas = [...document.querySelectorAll("input[name='turmas']")];
+  const campoTurmas = bloco("turmas");
+  if (!campoTurmas || !semestre) return;
+  const aviso = document.createElement("div");
+  aviso.className = "helptext";
+  campoTurmas.querySelector("label").after(aviso);
+  function filtrarTurmas() {
+    const cursos = new Set([...document.querySelectorAll("input[name='cursos']:checked")].map(c => c.value));
+    let visiveis = 0;
+    turmas.forEach(t => {
+      const ok = !!semestre.value && cursos.has(t.dataset.curso) && t.dataset.semestre === semestre.value;
+      if (!ok) t.checked = false;
+      t.parentElement.closest("div").hidden = !ok;
+      if (ok) visiveis++;
+    });
+    aviso.textContent = !cursos.size ? "Marque um curso para ver as turmas."
+      : !semestre.value ? "Escolha o semestre para ver as turmas (sem semestre, o bloqueio vale para todas as turmas dos cursos)."
+      : !visiveis ? "Nenhuma turma dos cursos marcados neste semestre."
+      : "";
+    aviso.hidden = !aviso.textContent;
+  }
+  document.querySelectorAll("input[name='cursos']").forEach(c => c.addEventListener("change", filtrarTurmas));
+  semestre.addEventListener("change", filtrarTurmas);
+  filtrarTurmas();
 })();
 </script>
 {% endif %}

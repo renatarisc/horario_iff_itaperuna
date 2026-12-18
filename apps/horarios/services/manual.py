@@ -51,8 +51,10 @@ def _bloqueios_turma(semestre, turma) -> dict[tuple[int, int], str]:
         Q(semestre__isnull=True) | Q(semestre=semestre), ativa=True,
     ).filter(
         Q(tipo=T.TURMA_INDISPONIVEL, turma_id=turma.id) | Q(tipo=T.BLOQUEIO_CURSO, cursos=turma.curso_id),
-    ).distinct().prefetch_related("horarios")
+    ).distinct().prefetch_related("horarios", "cursos", "turmas")
     for r in regras:
+        if r.tipo == T.BLOQUEIO_CURSO and not r.atinge_turma(turma.id, turma.curso_id):
+            continue
         dias = [d.value for d in DIAS] if r.dia is None else [r.dia]
         for d in dias:
             for h in [h.id for h in r.horarios.all()] or todos:

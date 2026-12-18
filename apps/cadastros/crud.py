@@ -151,15 +151,37 @@ class AtividadeLaboratorioForm(forms.ModelForm):
         return dados
 
 
+def _cursos_e_turmas(regra):
+    """Ex.: "INFO-TI (INFO 1 A, INFO 2 A), QUIM-TI" — sem turmas = todas as turmas do curso."""
+    turmas = list(regra.turmas.all())
+    partes = []
+    for c in regra.cursos.all():
+        do_curso = [str(t) for t in turmas if t.curso_id == c.id]
+        partes.append(f"{c.sigla} ({', '.join(do_curso)})" if do_curso else c.sigla)
+    return ", ".join(partes)
+
+
+class _CheckboxTurmas(forms.CheckboxSelectMultiple):
+    """Cada turma leva o curso e o semestre, usados para mostrar só as turmas dos cursos marcados."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        opcao = super().create_option(name, value, label, selected, index, subindex, attrs)
+        turma = getattr(value, "instance", None)
+        if turma is not None:
+            opcao["attrs"]["data-curso"] = turma.curso_id
+            opcao["attrs"]["data-semestre"] = turma.semestre_id
+        return opcao
+
+
 class RegraExcecaoForm(forms.ModelForm):
     """Regra de exceção: a tela mostra só os campos que valem para o tipo escolhido."""
 
     # Campo que identifica "quem" a regra atinge, por tipo (os demais são limpos ao salvar).
-    ALVOS = ["cursos", "professor", "turma", "laboratorio", "atribuicao"]
+    ALVOS = ["cursos", "turmas", "professor", "turma", "laboratorio", "atribuicao"]
     T = RegraExcecao.Tipo
     CAMPOS_POR_TIPO = {
         T.BLOQUEIO_GERAL: ["dia", "horarios"],
-        T.BLOQUEIO_CURSO: ["cursos", "dia", "horarios"],
+        T.BLOQUEIO_CURSO: ["cursos", "turmas", "dia", "horarios"],
         T.PROFESSOR_INDISPONIVEL: ["professor", "dia", "horarios"],
         T.TURMA_INDISPONIVEL: ["turma", "dia", "horarios"],
         T.LABORATORIO_INDISPONIVEL: ["laboratorio", "dia", "horarios"],
@@ -170,9 +192,10 @@ class RegraExcecaoForm(forms.ModelForm):
 
     class Meta:
         model = RegraExcecao
-        fields = ["tipo", "descricao", "semestre", "cursos", "professor", "turma", "laboratorio", "atribuicao",
+        fields = ["tipo", "descricao", "semestre", "cursos", "turmas", "professor", "turma", "laboratorio", "atribuicao",
                   "dia", "horarios", "ativa"]
-        widgets = {"horarios": forms.CheckboxSelectMultiple, "cursos": forms.CheckboxSelectMultiple}
+        widgets = {"horarios": forms.CheckboxSelectMultiple, "cursos": forms.CheckboxSelectMultiple,
+                   "turmas": _CheckboxTurmas}
         help_texts = {"descricao": "Ex.: Clube de Leitura, preparação para olimpíadas, reunião pedagógica."}
 
     def __init__(self, *args, **kwargs):
@@ -180,6 +203,10 @@ class RegraExcecaoForm(forms.ModelForm):
         self.fields["cursos"].queryset = Curso.objects.order_by("sigla")
         self.fields["cursos"].label = "Cursos com o bloqueio"
         self.fields["horarios"].label = "Horários"
+        self.fields["turmas"].queryset = Turma.objects.select_related("curso", "semestre")
+        self.fields["turmas"].help_text = (
+            "Aparecem as turmas dos cursos marcados, no semestre escolhido. Marque só se o bloqueio for para "
+            "algumas turmas; curso sem turma marcada = todas as turmas do curso.")
 
     @property
     def campos_por_tipo(self):
@@ -192,9 +219,23 @@ class RegraExcecaoForm(forms.ModelForm):
             usados = self.CAMPOS_POR_TIPO[tipo]
             for campo in self.ALVOS:
                 if campo not in usados and campo in dados:
-                    dados[campo] = Curso.objects.none() if campo == "cursos" else None
-        if tipo == self.T.BLOQUEIO_CURSO and not dados.get("cursos"):
-            self.add_error("cursos", "Escolha pelo menos um curso.")
+                    vazio = {"cursos": Curso.objects.none(), "turmas": Turma.objects.none()}
+                    dados[campo] = vazio.get(campo)
+        if tipo == self.T.BLOQUEIO_CURSO:
+            cursos = dados.get("cursos")
+            if not cursos:
+                self.add_error("cursos", "Escolha pelo menos um curso.")
+            turmas = dados.get("turmas")
+            if turmas and cursos:
+                # Turmas de curso desmarcado não valem.
+                turmas = dados["turmas"] = turmas.filter(curso__in=cursos)
+            if turmas:
+                semestre = dados.get("semestre")
+                if semestre is None:
+                    self.add_error("semestre", "Para escolher turmas específicas, informe o semestre "
+                                               "(as turmas mudam a cada semestre).")
+                elif turmas.exclude(semestre=semestre).exists():
+                    self.add_error("turmas", "Escolha turmas do semestre informado.")
         return dados
 
 
@@ -364,7 +405,7 @@ CADASTROS = [
                       ("Após o intervalo", lambda o: _sim(o.apos_intervalo))], filtros=["turno"]),
     Cadastro("regras-excecao", RegraExcecao, "Horário", form_class=RegraExcecaoForm,
              colunas=[("Descrição", "descricao"), ("Tipo", "tipo"),
-                      ("Cursos", lambda o: ", ".join(c.sigla for c in o.cursos.all())),
+                      ("Cursos", _cursos_e_turmas),
                       ("Semestre", lambda o: o.semestre or "todos"),
                       ("Dia", lambda o: o.get_dia_display() if o.dia is not None else "todos"),
                       ("Horários", lambda o: ", ".join(h.chave for h in o.horarios.all()) or "dia todo"),

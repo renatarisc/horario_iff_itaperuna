@@ -117,6 +117,20 @@ class GeradorTest(TestCase):
         grade = self.gerar()
         self.assertFalse({(DiaSemana.SEGUNDA, h.chave) for h in tarde} & set(chaves(grade, turma=t1)))
 
+    def test_bloqueio_por_curso_so_em_turmas_escolhidas(self):
+        c1, c2 = f.curso(TurnoCurso.VESPERTINO), f.curso(TurnoCurso.VESPERTINO)
+        t1a, t1b, t2 = f.turma(self.sem, c1), f.turma(self.sem, c1), f.turma(self.sem, c2)
+        regra = RegraExcecao.objects.create(tipo=RegraExcecao.Tipo.BLOQUEIO_CURSO, semestre=self.sem,
+                                            dia=DiaSemana.TERCA, descricao="Olimpíada")
+        regra.cursos.set([c1, c2])
+        regra.turmas.set([t1a])  # c1: só t1a; c2 sem turma marcada = todas
+        regra.horarios.set(HorarioAula.objects.filter(turno="T", ordem=1))
+        from apps.horarios.services.contexto import carregar_contexto
+        ctx = carregar_contexto(self.sem)
+        self.assertTrue(ctx.bloqueio_turma.get(t1a.id))
+        self.assertFalse(ctx.bloqueio_turma.get(t1b.id))
+        self.assertTrue(ctx.bloqueio_turma.get(t2.id))
+
 
 class TresTemposETemposVagosTest(TestCase):
     def setUp(self):

@@ -75,6 +75,10 @@ class RegraExcecao(models.Model):
         help_text="Cursos cujas turmas ficam sem aula no dia/horário (ex.: Clube de Leitura, "
                   "preparação para olimpíadas).",
     )
+    turmas = models.ManyToManyField(
+        "cadastros.Turma", blank=True, related_name="bloqueios_curso", verbose_name="turmas atingidas",
+        help_text="Bloqueio por curso: turmas específicas. Curso sem turma marcada = todas as turmas do curso.",
+    )
     disciplina = models.ForeignKey("cadastros.Disciplina", on_delete=models.CASCADE, null=True, blank=True,
                                    help_text="Opcional: restringe a exceção do curso a uma disciplina.")
     descricao = models.CharField("descrição/motivo", max_length=255)
@@ -105,3 +109,11 @@ class RegraExcecao(models.Model):
             raise ValidationError({"dia": "Informe o dia em que a aula deve ser fixada."})
         if self.disciplina_id and self.curso_id and self.disciplina.curso_id != self.curso_id:
             raise ValidationError({"disciplina": "A disciplina não é deste curso."})
+
+    def atinge_turma(self, turma_id: int, curso_id: int) -> bool:
+        """Bloqueio por curso: o curso está na regra e, se houver turmas marcadas desse curso,
+        a turma é uma delas. Use com `cursos` e `turmas` pré-carregados."""
+        if not any(c.id == curso_id for c in self.cursos.all()):
+            return False
+        do_curso = [t.id for t in self.turmas.all() if t.curso_id == curso_id]
+        return not do_curso or turma_id in do_curso

@@ -429,3 +429,19 @@ class BloqueioPorCursoTelaTest(TestCase):
         self.assertCountEqual(regra.horarios.values_list("pk", flat=True), tempos)
         self.assertEqual(regra.dia, DiaSemana.QUINTA)
         self.assertIsNone(regra.professor)  # campo de outro tipo é descartado
+
+    def test_turmas_especificas_exigem_semestre_e_sao_do_curso(self):
+        self.client.force_login(self.diretor)
+        url = reverse("cadastros:novo", args=["regras-excecao"])
+        sem = f.semestre()
+        t1, t1b, t2 = f.turma(sem, self.c1), f.turma(sem, self.c1), f.turma(sem, self.c2)
+        self.assertContains(self.client.get(url), f'data-curso="{self.c1.pk}" data-semestre="{sem.pk}"')
+        dados = {"tipo": RegraExcecao.Tipo.BLOQUEIO_CURSO, "descricao": "Olimpíada", "cursos": [self.c1.pk],
+                 "turmas": [t1.pk, t2.pk], "ativa": "on"}
+        self.assertContains(self.client.post(url, dados), "informe o semestre")
+        resp = self.client.post(url, {**dados, "semestre": sem.pk})
+        self.assertEqual(resp.status_code, 302)
+        regra = RegraExcecao.objects.get(descricao="Olimpíada")
+        self.assertEqual(list(regra.turmas.all()), [t1])  # t2 é de curso não marcado
+        self.assertTrue(regra.atinge_turma(t1.id, self.c1.id))
+        self.assertFalse(regra.atinge_turma(t1b.id, self.c1.id))
