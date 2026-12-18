@@ -107,7 +107,7 @@ h2:has(+ .subtitulo-cartao) { margin-bottom: .1rem; }
 .tabela tr.ruim td { color: var(--erro); font-weight: 600; }
 .quadro-bloco { break-inside: avoid; margin-bottom: 2rem; }
 .quadro { width: 100%; border-collapse: collapse; background: var(--cartao); table-layout: fixed; }
-.quadro th, .quadro td { border: 1px solid var(--borda); padding: .3rem; vertical-align: middle; font-size: .85rem; }
+.quadro th, .quadro td { border: 1px solid var(--borda); padding: .3rem; vertical-align: top; font-size: .85rem; }
 .quadro thead th { background: var(--lousa); color: #fff; font-weight: 600; }
 .quadro tbody th { width: 105px; white-space: nowrap; font-weight: 500; vertical-align: middle; }
 .quadro tr.intervalo td { background: var(--amarelo-claro); text-align: center; vertical-align: middle; color: var(--verde-abas); font-size: .75rem; padding: .1rem; }
@@ -121,13 +121,13 @@ h2:has(+ .subtitulo-cartao) { margin-bottom: .1rem; }
 .motivo-bloqueio { display: block; text-align: center; font-size: .78rem; font-weight: 600; color: var(--celula-bloqueada-texto); line-height: 1.25; }
 .motivo-bloqueio.com-aula { text-align: left; color: var(--erro); font-size: .72rem; margin-bottom: .2rem; }
 .quadro.preferencias td { text-align: center; }
-.aula { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; }
+.aula { display: flex; flex-direction: column; line-height: 1.25; }
 .aula + .aula { border-top: 1px dashed var(--erro); margin-top: .2rem; padding-top: .2rem; }
 .aula span { color: var(--suave); font-size: .8rem; }
 .aula .lab { color: var(--cor-escura); }
 .aula.fixada strong::after { content: " 🔒"; font-size: .7em; }
 .aula.destaque { outline: 2px solid var(--cor); }
-.aula .ajustes { display: flex; justify-content: center; flex-wrap: wrap; gap: .3rem; margin-top: .2rem; }
+.aula .ajustes { display: flex; gap: .3rem; margin-top: .2rem; }
 .aula .ajustes form { margin: 0; }
 .discreto { color: var(--suave); font-size: .75rem; }
 pre { white-space: pre-wrap; font-size: .85rem; }
@@ -559,6 +559,7 @@ form.inline { display: inline; margin: 0; }
 .manual-erro { background: #fbe9e7; border-left: 4px solid var(--erro); color: var(--erro); padding: .45rem .75rem; border-radius: 6px; margin-bottom: .5rem; font-weight: 600; }
 .quadro.manual td { height: 2.9rem; position: relative; }
 .quadro.manual td.livre { vertical-align: middle; }
+.quadro.manual .aula { padding-right: 3.6rem; }
 .quadro.manual .aula.fixada strong::after { content: ""; }
 .quadro.manual .manual-remover { position: absolute; top: .3rem; right: .3rem; margin: 0; opacity: 0; transition: opacity .15s; }
 .quadro.manual td:hover .manual-remover, .quadro.manual .manual-remover:focus-within { opacity: 1; }
