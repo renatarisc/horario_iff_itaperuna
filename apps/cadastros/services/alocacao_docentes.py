@@ -41,6 +41,10 @@ def _cargas(semestre, professores) -> Counter:
         ensino[at.professor_id] += at.horas
     for prof_id, horas in ensino.items():
         carga[prof_id] += min(horas, MAX_HORAS_ORIENTACAO)
+    from apps.horarios.models import horas_reservas_por_professor
+
+    for prof_id, horas in horas_reservas_por_professor(semestre).items():
+        carga[prof_id] += horas
     return carga
 
 

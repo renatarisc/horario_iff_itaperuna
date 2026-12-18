@@ -82,6 +82,9 @@ class Contexto:
     bloqueio_geral: set[Posicao] = field(default_factory=set)
     bloqueio_turma: dict[int, set[Posicao]] = field(default_factory=lambda: defaultdict(set))
     bloqueio_professor: dict[int, set[Posicao]] = field(default_factory=lambda: defaultdict(set))
+    # Docentes de grupos de reservas de horário (ex.: Inglês Nível 1 – Grupo A): ocupados nessas posições,
+    # como numa aula (choque, não é premissa que se desmarca). professor_id -> {posição: "Inglês Nível 1 – Grupo A"}.
+    reserva_professor: dict[int, dict[Posicao, str]] = field(default_factory=lambda: defaultdict(dict))
     bloqueio_laboratorio: dict[int, set[Posicao]] = field(default_factory=lambda: defaultdict(set))
     # Horários das atividades extras nos laboratórios (premissa "atividades_lab").
     bloqueio_atividade_lab: dict[int, set[Posicao]] = field(default_factory=lambda: defaultdict(set))
@@ -243,10 +246,14 @@ def carregar_contexto(semestre, desativadas=()) -> Contexto:
     regras = (
         RegraExcecao.objects.filter(ativa=True)
         .filter(semestre__isnull=True) | RegraExcecao.objects.filter(ativa=True, semestre=semestre)
-    ).prefetch_related("horarios", "cursos", "turmas").select_related("atribuicao__disciplina")
+    ).prefetch_related("horarios", "cursos", "turmas", "grupos").select_related("atribuicao__disciplina")
     T = RegraExcecao.Tipo
     curso_da_turma = {t.id: t.curso_id for t in turmas}
     for r in regras:
+        if r.tipo == T.BLOQUEIO_CURSO:
+            for g in r.grupos.all():
+                for pos in _expandir(r, slots):
+                    ctx.reserva_professor[g.professor_id][pos] = f"{r.descricao} – {g.nome}"
         if r.tipo == T.PROFESSOR_INDISPONIVEL and not ctx.ativa("regras_docente"):
             continue
         if r.tipo in (T.BLOQUEIO_GERAL, T.BLOQUEIO_CURSO, T.TURMA_INDISPONIVEL, T.LABORATORIO_INDISPONIVEL) \

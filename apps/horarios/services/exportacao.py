@@ -118,6 +118,24 @@ def exportar_grade(grade) -> bytes:
         ws.column_dimensions[col].width = larg
     ws.freeze_panes = "A3"
 
+    # Grupos de reservas de horário com docente (ex.: Inglês Nível 1 – Grupo A): aparecem na turma e no docente.
+    from apps.horarios.models import grupos_do_semestre
+
+    reservas_grupos = grupos_do_semestre(grade.semestre)
+    turmas_semestre = list(grade.semestre.turmas.select_related("curso"))
+    reserva_turma = defaultdict(dict)    # turma -> {(dia, horario_id): texto}
+    reserva_docente = defaultdict(list)  # professor -> [(dia, horario_id, texto)]
+    for g in reservas_grupos:
+        r = g.regra
+        dias = [d.value for d in DIAS] if r.dia is None else [r.dia]
+        posicoes = [(d, h.id) for d in dias for h in r.horarios.all()]
+        for pos in posicoes:
+            reserva_docente[g.professor].append((*pos, f"[Reserva] {r.descricao} – {g.nome}"))
+        for t in turmas_semestre:
+            if r.atinge_turma(t.id, t.curso_id):
+                for pos in posicoes:
+                    reserva_turma[t][pos] = f"[Reserva] {r.texto_reserva}"
+
     # Uma aba por turma
     por_turma = defaultdict(list)
     for a in aulas:
@@ -129,6 +147,8 @@ def exportar_grade(grade) -> bytes:
         for a in por_turma[turma]:
             lab = f"\n{a.laboratorio.sigla}" if a.laboratorio else ""
             celulas[(a.dia, a.horario_id)].append(f"{a.atribuicao.disciplina.nome}\n{a.professor.nome}{lab}")
+        for pos, texto in reserva_turma.get(turma, {}).items():
+            celulas[pos].append(texto)
         titulo = f"{turma} – {turma.curso.nome}" + (f" · Sala: {turma.sala}" if turma.sala else "")
         _bloco(ws, 1, titulo, [h for h in horarios if h.turno in turnos], celulas)
         _larguras(ws)
@@ -148,6 +168,9 @@ def exportar_grade(grade) -> bytes:
             for at in AtividadeLaboratorio.objects.filter(semestre=grade.semestre).select_related(
                     "laboratorio", "responsavel").prefetch_related("horarios"):
                 grupos.setdefault(at.laboratorio, [])
+        else:
+            for prof in reserva_docente:
+                grupos.setdefault(prof, [])
         if not grupos:
             continue
         ws = wb.create_sheet(_nome_aba(titulo, usados))
@@ -160,6 +183,9 @@ def exportar_grade(grade) -> bytes:
                 for at in k.atividades.filter(semestre=grade.semestre).prefetch_related("horarios"):
                     for h in at.horarios.all():
                         celulas[(at.dia, h.id)].append(f"[Atividade] {at.descricao}\n{at.nome_responsavel}")
+            else:
+                for dia, hid, texto in reserva_docente.get(k, []):
+                    celulas[(dia, hid)].append(texto)
             usados_turnos = {h.turno for h in horarios if any((d.value, h.id) in celulas for d in DIAS)}
             linha = _bloco(ws, linha, str(k), [h for h in horarios if h.turno in usados_turnos], celulas)
         _larguras(ws)

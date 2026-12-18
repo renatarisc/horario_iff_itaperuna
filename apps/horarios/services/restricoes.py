@@ -129,6 +129,9 @@ class Estado:
             if (d.professor_id, dia, s.id) in self.ocup_prof:
                 problemas.append(Impedimento(Codigo.PROFESSOR_OCUPADO, f"{nome_prof} já tem aula em {s.chave}",
                                              "choques"))
+            if (grupo := ctx.reserva_professor.get(d.professor_id, {}).get(pos)):
+                problemas.append(Impedimento(Codigo.PROFESSOR_OCUPADO, f"{nome_prof} está em {grupo} em {s.chave}",
+                                             "choques"))
             if usa_lab and d.laboratorio_id:
                 if (d.laboratorio_id, dia, s.id) in self.ocup_lab:
                     problemas.append(Impedimento(Codigo.LABORATORIO_OCUPADO, f"laboratório ocupado em {s.chave}",

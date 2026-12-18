@@ -122,3 +122,59 @@ class RegraExcecao(models.Model):
             return False
         do_curso = [t.id for t in self.turmas.all() if t.curso_id == curso_id]
         return not do_curso or turma_id in do_curso
+
+    @property
+    def texto_reserva(self) -> str:
+        """Motivo com os grupos e docentes, se houver (ex.: "Inglês Nível 1 (Grupo A: Ana · Grupo B: Rui)")."""
+        grupos = list(self.grupos.all())
+        if not grupos:
+            return self.descricao
+        return f"{self.descricao} (" + " · ".join(f"{g.nome}: {g.professor.nome}" for g in grupos) + ")"
+
+    @property
+    def tempos_por_semana(self) -> int:
+        """Quantos tempos a regra ocupa por semana (dia vazio = 5 dias; sem horário = 0, não se conta o dia todo)."""
+        return (1 if self.dia is not None else 5) * len(self.horarios.all())
+
+
+class GrupoReserva(models.Model):
+    """Grupo de uma reserva de horário com docente próprio (ex.: Inglês Nível 1 – Grupo A).
+
+    As turmas da reserva ficam sem aula; o docente do grupo fica ocupado nesses tempos e eles
+    contam na carga horária dele."""
+
+    regra = models.ForeignKey(RegraExcecao, on_delete=models.CASCADE, related_name="grupos")
+    nome = models.CharField("grupo", max_length=60)
+    professor = models.ForeignKey("cadastros.Professor", on_delete=models.CASCADE, related_name="grupos_reserva",
+                                  verbose_name="docente")
+    ordem = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "grupo da reserva de horário"
+        verbose_name_plural = "grupos da reserva de horário"
+        ordering = ["ordem", "id"]
+        constraints = [models.UniqueConstraint(fields=["regra", "professor"], name="grupo_reserva_docente_unico")]
+
+    def __str__(self):
+        return f"{self.regra.descricao} – {self.nome} ({self.professor})"
+
+
+def grupos_do_semestre(semestre, professor_ids=None):
+    """Grupos de reservas ativas que valem no semestre (as sem semestre valem em todos)."""
+    qs = GrupoReserva.objects.filter(
+        regra__tipo=RegraExcecao.Tipo.BLOQUEIO_CURSO, regra__ativa=True,
+    ).filter(models.Q(regra__semestre=semestre) | models.Q(regra__semestre__isnull=True)) \
+        .select_related("regra", "professor").prefetch_related("regra__horarios")
+    if professor_ids is not None:
+        qs = qs.filter(professor_id__in=professor_ids)
+    return list(qs)
+
+
+def horas_reservas_por_professor(semestre, professor_ids=None) -> dict[int, int]:
+    """{professor_id: tempos semanais nos grupos de reservas de horário} (contam na carga horária)."""
+    horas = {}
+    if semestre is None:
+        return horas
+    for g in grupos_do_semestre(semestre, professor_ids):
+        horas[g.professor_id] = horas.get(g.professor_id, 0) + g.regra.tempos_por_semana
+    return horas

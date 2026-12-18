@@ -7,7 +7,7 @@ from django.db.models import Sum
 
 from apps.cadastros.choices import MAX_HORAS_ORIENTACAO
 from apps.cadastros.models import AtividadeEnsino, PreferenciaTurno, Professor
-from apps.horarios.models import Aula
+from apps.horarios.models import Aula, horas_reservas_por_professor
 
 # Ordem de exibição das situações (os casos que pedem atenção primeiro).
 SITUACOES = {
@@ -37,8 +37,8 @@ def _janelas(aulas):
     return sum(max(o) - min(o) + 1 - len(o) for o in ordens.values())
 
 
-def _metricas(professor, aulas, ensino, prefs):
-    total = len(aulas) + ensino
+def _metricas(professor, aulas, ensino, prefs, reservas=0):
+    total = len(aulas) + ensino + reservas
     perfil = professor.perfil
     por_dia = defaultdict(int)
     for a in aulas:
@@ -52,6 +52,7 @@ def _metricas(professor, aulas, ensino, prefs):
         "areas": ", ".join(a.nome for a in professor.areas.all()),
         "aulas": len(aulas),
         "ensino": ensino,
+        "reservas": reservas,
         "total": total,
         "minimo": perfil.min_aulas if perfil else None,
         "limite": perfil.max_aulas if perfil else None,
@@ -75,7 +76,8 @@ def metricas_da_grade(grade, professor_ids=None):
     por_prof = defaultdict(list)
     for a in aulas:
         por_prof[a.professor_id].append(a)
-    ids = set(por_prof) | set(professor_ids or [])
+    reservas = horas_reservas_por_professor(grade.semestre, professor_ids)
+    ids = set(por_prof) | set(professor_ids or []) | set(reservas)
     ensino = dict(AtividadeEnsino.objects.filter(semestre=grade.semestre, professor_id__in=ids)
                   .values("professor_id").annotate(t=Sum("horas")).values_list("professor_id", "t"))
     prefs = defaultdict(set)
@@ -83,7 +85,8 @@ def metricas_da_grade(grade, professor_ids=None):
             .values_list("professor_id", "dia", "turno"):
         prefs[p].add((dia, turno))
     professores = Professor.objects.filter(id__in=ids).select_related("perfil").prefetch_related("areas")
-    return [_metricas(p, por_prof[p.id], min(ensino.get(p.id, 0), MAX_HORAS_ORIENTACAO), prefs[p.id])
+    return [_metricas(p, por_prof[p.id], min(ensino.get(p.id, 0), MAX_HORAS_ORIENTACAO), prefs[p.id],
+                      reservas.get(p.id, 0))
             for p in professores.order_by("nome_ordem")]
 
 

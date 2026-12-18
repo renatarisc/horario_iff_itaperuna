@@ -43,7 +43,7 @@
 
 <div class="cartao">
   <h2>Situação da carga {% if situacao %}<span class="selo-semestre">{% for s in resumo.situacoes %}{% if s.codigo == situacao %}{{ s.rotulo }}{% endif %}{% endfor %}</span>{% endif %}</h2>
-  <p class="ajuda">A faixa verde clara é o mínimo–máximo do perfil RAD; o traço é a carga do docente (aulas neste horário + atividades de ensino). Clique no nome para abrir a ficha.</p>
+  <p class="ajuda">A faixa verde clara é o mínimo–máximo do perfil RAD; o traço é a carga do docente (aulas neste horário + atividades de ensino + reservas de horário). Clique no nome para abrir a ficha.</p>
   <div class="tabela-rolagem">
   <table class="tabela situacao-carga" id="tabela-docentes">
     <thead><tr><th>Docente</th><th>Área · perfil</th><th class="col-faixa">Carga × faixa do perfil</th><th>Carga</th><th>Situação</th></tr></thead>

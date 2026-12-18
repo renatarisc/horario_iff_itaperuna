@@ -775,3 +775,13 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .quadro tr.tempo-extra th, .quadro tr.tempo-extra td { border-top: 2px dashed #B9A77A; }
 .manual-extra { align-items: center; margin: .6rem 0; }
 .manual-extra .ajuda { margin: 0; }
+
+/* Reserva de horário: grupos com docente e atalhos de turmas */
+.cursos-atalhos { align-items: center; margin: .3rem 0 .6rem; }
+.cursos-atalhos .ajuda { margin: 0; }
+.grupos-tabela { border-collapse: collapse; margin: .4rem 0 .6rem; }
+.grupos-tabela th { text-align: left; font-size: .85rem; padding: .2rem .5rem .2rem 0; }
+.grupos-tabela td { padding: .2rem .5rem .2rem 0; }
+.grupos-tabela input[type=text] { width: 12rem; }
+.grupos-tabela select { min-width: 18rem; }
+.opcional { font-weight: 400; color: var(--suave); font-size: .9em; }

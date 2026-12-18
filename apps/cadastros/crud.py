@@ -11,10 +11,11 @@ from typing import Callable
 
 from django import forms
 from django.contrib.auth.models import Group
+from django.db.models import Q
 
 from apps.cadastros.choices import Nivel, TurnoCurso
 from apps.contas.models import Usuario
-from apps.horarios.models import AtividadeLaboratorio, HorarioAula, RegraExcecao
+from apps.horarios.models import AtividadeLaboratorio, GrupoReserva, HorarioAula, RegraExcecao
 
 from .models import (
     AreaConhecimento, AtividadeEnsino, Atribuicao, Curso, Disciplina, Laboratorio, MatrizCurricular, PerfilRAD,
@@ -171,6 +172,7 @@ class _CheckboxTurmas(forms.CheckboxSelectMultiple):
         if turma is not None:
             opcao["attrs"]["data-curso"] = turma.curso_id
             opcao["attrs"]["data-semestre"] = turma.semestre_id
+            opcao["attrs"]["data-etapa"] = turma.etapa
         return opcao
 
 
@@ -182,7 +184,7 @@ class RegraExcecaoForm(forms.ModelForm):
     T = RegraExcecao.Tipo
     CAMPOS_POR_TIPO = {
         T.BLOQUEIO_GERAL: ["dia", "horarios"],
-        T.BLOQUEIO_CURSO: ["cursos", "turmas", "dia", "horarios"],
+        T.BLOQUEIO_CURSO: ["cursos", "turmas", "dia", "horarios", "grupos"],
         T.PROFESSOR_INDISPONIVEL: ["professor", "dia", "horarios"],
         T.TURMA_INDISPONIVEL: ["turma", "dia", "horarios"],
         T.LABORATORIO_INDISPONIVEL: ["laboratorio", "dia", "horarios"],
@@ -230,6 +232,50 @@ class RegraExcecaoForm(forms.ModelForm):
         self.fields["cursos"].help_text = (
             "Cursos por turno e modalidade. Ao marcar um curso, as turmas dele (do semestre escolhido) "
             "aparecem logo abaixo, todas marcadas: desmarque as que não terão a reserva.")
+        self.grupos_linhas = self._grupos_iniciais()
+
+    # ------------------------------------------------------------------ grupos com docente (reserva)
+    def _grupos_iniciais(self):
+        """Linhas (nome do grupo, id do docente) da tela: do POST, se houver; senão, da regra salva."""
+        if self.is_bound:
+            nomes = self.data.getlist("grupo_nome") if hasattr(self.data, "getlist") else []
+            profs = self.data.getlist("grupo_professor") if hasattr(self.data, "getlist") else []
+            return [{"nome": n.strip(), "professor": p} for n, p in zip(nomes, profs) if n.strip() or p]
+        if self.instance.pk:
+            return [{"nome": g.nome, "professor": str(g.professor_id)} for g in self.instance.grupos.all()]
+        return []
+
+    @property
+    def professores_opcoes(self):
+        escolhidos = [g["professor"] for g in self.grupos_linhas if str(g["professor"]).isdigit()]
+        return list(Professor.objects.filter(Q(ativo=True) | Q(pk__in=escolhidos))
+                    .order_by("nome_ordem").values_list("pk", "nome"))
+
+    def _validar_grupos(self, dados):
+        grupos, vistos = [], set()
+        validos = {str(pk): pk for pk, _ in self.professores_opcoes}
+        for i, linha in enumerate(self.grupos_linhas, start=1):
+            if not linha["nome"] or linha["professor"] not in validos:
+                self.add_error(None, f"Grupo {i}: informe o nome do grupo e o docente.")
+                continue
+            if linha["professor"] in vistos:
+                self.add_error(None, "O mesmo docente está em dois grupos desta reserva.")
+                continue
+            vistos.add(linha["professor"])
+            grupos.append((linha["nome"][:60], validos[linha["professor"]]))
+        if grupos and not dados.get("horarios"):
+            self.add_error("horarios", "Com grupos e docentes, escolha os horários da reserva "
+                                       "(eles contam na carga horária dos docentes).")
+        self._grupos = grupos
+
+    def save(self, commit=True):
+        regra = super().save(commit=commit)
+        if commit:
+            regra.grupos.all().delete()
+            if regra.tipo == self.T.BLOQUEIO_CURSO:
+                GrupoReserva.objects.bulk_create([GrupoReserva(regra=regra, nome=n, professor_id=p, ordem=i)
+                                                  for i, (n, p) in enumerate(getattr(self, "_grupos", []))])
+        return regra
 
     @property
     def campos_por_tipo(self):
@@ -257,7 +303,8 @@ class RegraExcecaoForm(forms.ModelForm):
             c = self._instancia(w)
             if c is not None:
                 por_turno.setdefault(c.turno, {}).setdefault(c.nivel, []).append(
-                    {"w": w, "id": c.id, "sigla": c.sigla, "nome": c.nome, "turmas": turmas.get(c.id, [])})
+                    {"w": w, "id": c.id, "sigla": c.sigla, "nome": c.nome, "nivel": c.nivel,
+                     "turmas": turmas.get(c.id, [])})
         return [
             {"titulo": TurnoCurso(tc).label,
              "modalidades": [{"titulo": Nivel(n).label, "cursos": sorted(cs, key=lambda x: x["nome"])}
@@ -306,6 +353,7 @@ class RegraExcecaoForm(forms.ModelForm):
                     dados[campo] = vazio.get(campo)
         if tipo == self.T.BLOQUEIO_CURSO:
             self._validar_turmas_da_reserva(dados)
+            self._validar_grupos(dados)
         return dados
 
 
@@ -477,6 +525,8 @@ CADASTROS = [
     Cadastro("regras-excecao", RegraExcecao, "Horário", form_class=RegraExcecaoForm,
              colunas=[("Descrição", "descricao"), ("Tipo", "tipo"),
                       ("Cursos", _cursos_e_turmas),
+                      ("Grupos e docentes", lambda o: "; ".join(f"{g.nome}: {g.professor.nome}"
+                                                               for g in o.grupos.select_related("professor"))),
                       ("Semestre", lambda o: o.semestre or "todos"),
                       ("Dia", lambda o: o.get_dia_display() if o.dia is not None else "todos"),
                       ("Horários", lambda o: ", ".join(h.chave for h in o.horarios.all()) or "dia todo"),

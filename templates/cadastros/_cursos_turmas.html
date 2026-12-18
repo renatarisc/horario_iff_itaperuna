@@ -1,3 +1,8 @@
+<div class="acoes cursos-atalhos">
+  <button type="button" class="botao secundario pequeno" data-marcar-ano="2">Marcar 2º anos dos integrados</button>
+  <button type="button" class="botao secundario pequeno" data-marcar-ano="3">Marcar 3º anos dos integrados</button>
+  <span class="ajuda" id="atalho-nota" aria-live="polite"></span>
+</div>
 <div class="cursos-colunas" id="id_{{ campo.name }}">
   {% for g in grupos %}
     <section class="cursos-coluna">
@@ -6,7 +11,7 @@
         <h4>{{ m.titulo }}</h4>
         <ul>
           {% for c in m.cursos %}
-            <li class="curso-item">
+            <li class="curso-item" data-nivel="{{ c.nivel }}">
               <label class="curso-linha" for="{{ c.w.id_for_label }}">{{ c.w.tag }}<b>{{ c.sigla }}</b><span class="curso-nome">{{ c.nome }}</span></label>
               <div class="curso-turmas" hidden>
                 <div class="curso-turmas-nota"></div>

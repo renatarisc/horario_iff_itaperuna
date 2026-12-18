@@ -51,14 +51,14 @@ def _bloqueios_turma(semestre, turma) -> dict[tuple[int, int], str]:
         Q(semestre__isnull=True) | Q(semestre=semestre), ativa=True,
     ).filter(
         Q(tipo=T.TURMA_INDISPONIVEL, turma_id=turma.id) | Q(tipo=T.BLOQUEIO_CURSO, cursos=turma.curso_id),
-    ).distinct().prefetch_related("horarios", "cursos", "turmas")
+    ).distinct().prefetch_related("horarios", "cursos", "turmas", "grupos__professor")
     for r in regras:
         if r.tipo == T.BLOQUEIO_CURSO and not r.atinge_turma(turma.id, turma.curso_id):
             continue
         dias = [d.value for d in DIAS] if r.dia is None else [r.dia]
         for d in dias:
             for h in [h.id for h in r.horarios.all()] or todos:
-                bloqueios[(d, h)] = r.descricao
+                bloqueios[(d, h)] = r.texto_reserva
     return bloqueios
 
 
@@ -91,6 +91,9 @@ def colocar(grade: GradeManual, atribuicao: Atribuicao, dia: int, horario: Horar
         if choque:
             return Resultado(f"{prof.nome} já tem aula neste horário em {choque.turma} "
                              f"({choque.atribuicao.disciplina.nome}).")
+        grupo = _reservas_docentes(grade.semestre, [prof.id]).get(prof.id, {}).get(f"{dia}-{horario.id}")
+        if grupo:
+            return Resultado(f"{prof.nome} está neste horário em {grupo} (reserva de horário).")
 
     lab = atribuicao.laboratorio_efetivo
     usa_lab = bool(lab) and colocadas.filter(usa_laboratorio=True).count() < atribuicao.total_aulas_laboratorio
@@ -140,6 +143,19 @@ def colocar(grade: GradeManual, atribuicao: Atribuicao, dia: int, horario: Horar
                                      usa_laboratorio=usa_lab)
     grade.save(update_fields=["atualizado_em"])
     return Resultado(avisos=avisos, aula=aula)
+
+
+def _reservas_docentes(semestre, professor_ids) -> dict[int, dict[str, str]]:
+    """Grupos de reservas de horário (ex.: Inglês Nível 1 – Grupo A): {professor_id: {"dia-horario_id": texto}}."""
+    from apps.horarios.models import grupos_do_semestre
+
+    resultado = defaultdict(dict)
+    for g in grupos_do_semestre(semestre, professor_ids):
+        dias = [d.value for d in DIAS] if g.regra.dia is None else [g.regra.dia]
+        for d in dias:
+            for h in g.regra.horarios.all():
+                resultado[g.professor_id].setdefault(f"{d}-{h.id}", f"{g.regra.descricao} – {g.nome}")
+    return resultado
 
 
 def _indisponibilidades_docentes(semestre, professor_ids) -> dict[int, dict[str, str]]:
@@ -295,6 +311,9 @@ def montar_tela(grade: GradeManual, turma, mostrar_extra=False):
     ).values_list("professor_id", "dia", "turno"):
         disponivel.setdefault(prof_id, []).append(f"{d}-{t}")
     regras_prof = _indisponibilidades_docentes(grade.semestre, {at.professor_id for at in atribuicoes})
+    # Grupos de reservas (ex.: Inglês Nível 1 – Grupo A): o docente está ocupado, como numa aula.
+    for prof_id, posicoes in _reservas_docentes(grade.semestre, {at.professor_id for at in atribuicoes}).items():
+        ocupado_prof[prof_id] += [{"pos": pos, "texto": texto} for pos, texto in posicoes.items()]
     disciplinas = []
     for at in atribuicoes:
         lab = at.laboratorio_efetivo

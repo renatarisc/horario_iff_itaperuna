@@ -44,6 +44,12 @@ def cargas_por_semestre():
         ensino[(at.professor_id, at.semestre_id)] += at.horas
     for (prof_id, sem_id), horas in ensino.items():
         carga[prof_id][sem_id] += min(horas, MAX_HORAS_ORIENTACAO)
+    from apps.cadastros.models import SemestreLetivo
+    from apps.horarios.models import horas_reservas_por_professor
+
+    for sem in SemestreLetivo.objects.all():
+        for prof_id, horas in horas_reservas_por_professor(sem).items():
+            carga[prof_id][sem.id] += horas
     return carga
 
 

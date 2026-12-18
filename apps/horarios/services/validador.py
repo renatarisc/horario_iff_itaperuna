@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from apps.cadastros.choices import MIN_TURNOS_PREFERENCIA, DiaSemana
 from apps.cadastros.models import Professor
-from apps.horarios.models import Aula, GradeHorario
+from apps.horarios.models import Aula, GradeHorario, horas_reservas_por_professor
 
 from .contexto import DIAS, MIN_TEMPOS_INTEGRADO, Contexto, carregar_contexto
 from .restricoes import Estado, Impedimento, avaliar_desejaveis, avaliar_integrados, avaliar_tempos_vagos
@@ -119,10 +119,12 @@ def validar_cadastros(ctx: Contexto) -> list[Violacao]:
     aulas_por_prof = Counter()
     for d in ctx.demandas.values():
         aulas_por_prof[d.professor_id] += d.aulas
-    for p in Professor.objects.filter(id__in=aulas_por_prof).select_related("perfil"):
+    reservas = horas_reservas_por_professor(ctx.semestre)
+    for p in Professor.objects.filter(id__in=set(aulas_por_prof) | set(reservas)).select_related("perfil"):
         ensino = p.horas_atividades_ensino(ctx.semestre)
-        total = aulas_por_prof[p.id] + ensino
-        detalhe = f"{total} h/a (aulas {aulas_por_prof[p.id]} + atividades de ensino {ensino})"
+        total = aulas_por_prof[p.id] + ensino + reservas.get(p.id, 0)
+        detalhe = f"{total} h/a (aulas {aulas_por_prof[p.id]} + atividades de ensino {ensino}" + (
+            f" + reservas de horário {reservas[p.id]}" if reservas.get(p.id) else "") + ")"
         if p.perfil is None:
             violacoes.append(Violacao(AVISO, "carga_horaria", f"{p.nome}: sem perfil RAD cadastrado.",
                                       professor_id=p.id))

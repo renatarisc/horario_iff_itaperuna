@@ -102,9 +102,15 @@ class Professor(models.Model):
         total = self.atividades_ensino.filter(semestre=semestre).aggregate(t=Sum("horas"))["t"] or 0
         return min(total, MAX_HORAS_ORIENTACAO)
 
+    def horas_reservas(self, semestre) -> int:
+        """Tempos nos grupos de reservas de horário (ex.: Inglês Nível 1 – Grupo A)."""
+        from apps.horarios.models import horas_reservas_por_professor
+
+        return horas_reservas_por_professor(semestre, [self.pk]).get(self.pk, 0)
+
     def carga_total(self, semestre) -> int:
-        """Aulas atribuídas + atividades de ensino (é o que conta contra o limite do perfil RAD)."""
-        return self.aulas_atribuidas(semestre) + self.horas_atividades_ensino(semestre)
+        """Aulas atribuídas + atividades de ensino + grupos de reservas de horário (conta contra o perfil RAD)."""
+        return self.aulas_atribuidas(semestre) + self.horas_atividades_ensino(semestre) + self.horas_reservas(semestre)
 
 
 class Atribuicao(models.Model):

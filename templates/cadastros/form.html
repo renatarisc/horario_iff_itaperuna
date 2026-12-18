@@ -25,6 +25,7 @@
       </div>
       {% endif %}
     {% endfor %}
+    {% if cad.slug == "regras-excecao" %}{% include "cadastros/_grupos_reserva.html" %}{% endif %}
     <div class="acoes">
       <button class="botao">Salvar</button>
       {% if not obj %}<button class="botao secundario" name="salvar_e_novo" value="1">Salvar e incluir outro</button>{% endif %}
@@ -59,13 +60,30 @@
     if (dicaMotivo) dicaMotivo.textContent = d ? d.dica : dicaPadrao;
     variaveis.forEach(nome => {
       const b = bloco(nome);
-      // Sem tipo escolhido, os campos gerais aparecem; cursos/turmas só na reserva de horário.
-      const exclusivo = nome === "cursos" || nome === "turmas";
+      // Sem tipo escolhido, os campos gerais aparecem; cursos/turmas/grupos só na reserva de horário.
+      const exclusivo = nome === "cursos" || nome === "turmas" || nome === "grupos";
       if (b) b.hidden = usados ? !usados.includes(nome) : exclusivo;
     });
   }
   tipo.addEventListener("change", atualizar);
   atualizar();
+
+  // Grupos e docentes da reserva: incluir e retirar linhas.
+  const linhasGrupos = document.getElementById("grupos-linhas");
+  const modeloGrupo = document.getElementById("grupo-modelo");
+  function proximoNome() {
+    const n = linhasGrupos.querySelectorAll("tr").length;
+    return "Grupo " + String.fromCharCode(65 + n);
+  }
+  document.getElementById("grupo-incluir").addEventListener("click", () => {
+    const linha = modeloGrupo.content.firstElementChild.cloneNode(true);
+    linha.querySelector("input").value = proximoNome();
+    linhasGrupos.appendChild(linha);
+    linha.querySelector("select").focus();
+  });
+  linhasGrupos.addEventListener("click", e => {
+    if (e.target.matches("[data-remover-grupo]")) e.target.closest("tr").remove();
+  });
 
   // Turmas: aparecem sob o curso marcado (só as do semestre escolhido), já todas marcadas;
   // a pessoa desmarca as que ficam de fora. Desmarcar o curso desmarca suas turmas.
@@ -101,6 +119,25 @@
   document.querySelectorAll("input[name='turmas']").forEach(c => c.addEventListener("change", () => filtrarTurmas(false)));
   semestre.addEventListener("change", () => filtrarTurmas(true));
   filtrarTurmas(true);
+
+  // Atalhos: marca exatamente as turmas de um ano dos cursos integrados (do semestre escolhido).
+  const notaAtalho = document.getElementById("atalho-nota");
+  document.querySelectorAll("[data-marcar-ano]").forEach(b => b.addEventListener("click", () => {
+    if (!semestre.value) { notaAtalho.textContent = "Escolha o semestre primeiro."; return; }
+    const ano = b.dataset.marcarAno;
+    let total = 0;
+    document.querySelectorAll(".curso-item").forEach(item => {
+      const curso = item.querySelector("input[name='cursos']");
+      const turmas = [...item.querySelectorAll("input[name='turmas']")].filter(t => t.dataset.semestre === semestre.value);
+      const doAno = item.dataset.nivel === "TI" ? turmas.filter(t => t.dataset.etapa === ano) : [];
+      curso.checked = doAno.length > 0;
+      turmas.forEach(t => { t.checked = doAno.includes(t); });
+      total += doAno.length;
+    });
+    filtrarTurmas(false);
+    notaAtalho.textContent = total ? `${total} turma(s) do ${ano}º ano dos integrados marcadas.`
+                                   : `Nenhuma turma do ${ano}º ano dos integrados no semestre escolhido.`;
+  }));
 })();
 </script>
 {% endif %}

@@ -2,7 +2,7 @@
 <div class="impressao-faixa impressao-cabecalho cabecalho-quadro">
   <div class="cabecalho-quadro-esq">{% if cab.creditos == "ESQ" %}{% include "relatorios/_creditos.html" %}{% endif %}{% if cab.logo %}<img class="impressao-logo" src="{{ cab.logo }}" alt="">{% endif %}</div>
   <div class="cabecalho-quadro-titulo">
-    <strong>{{ q.titulo }}</strong>{% if q.total_aulas is not None %} <small>({{ q.total_aulas }} aula{{ q.total_aulas|pluralize }} | {{ q.total_disciplinas }} disciplina{{ q.total_disciplinas|pluralize }}{% if q.total_atividades %} + {{ q.total_atividades }} tempo(s) de atividades extras{% endif %})</small>{% endif %}{% if q.sala %} · Sala {{ q.sala }}{% endif %}
+    <strong>{{ q.titulo }}</strong>{% if q.total_aulas is not None %} <small>({{ q.total_aulas }} aula{{ q.total_aulas|pluralize }} | {{ q.total_disciplinas }} disciplina{{ q.total_disciplinas|pluralize }}{% if q.total_atividades %} + {{ q.total_atividades }} {{ q.rotulo_atividades|default:"tempo(s) de atividades extras" }}{% endif %})</small>{% endif %}{% if q.sala %} · Sala {{ q.sala }}{% endif %}
     <span class="cabecalho-quadro-sub">{{ subtitulo_impressao }}{% if q.subtitulo %} · Área prioritária: {{ q.subtitulo }}{% endif %} · Semestre {{ grade.semestre }}{% if not grade.publicada %} · Rascunho{% endif %}</span>
   </div>
   <div class="cabecalho-quadro-dir">{% if cab.nome %}<span class="impressao-nome">{{ cab.nome }}</span>{% endif %}{% if cab.data_hora %}<span class="impressao-data">Gerado em {% now "d/m/Y H:i" %}</span>{% endif %}{% if cab.creditos == "DIR" %}{% include "relatorios/_creditos.html" %}{% endif %}</div>

@@ -1,0 +1,27 @@
+{% comment %}Reserva de horário: grupos com docente próprio (ex.: Inglês Nível 1 – Grupo A e Grupo B no mesmo horário).{% endcomment %}
+<div class="campo grupos-reserva">
+  <input type="hidden" name="grupos" value="1">
+  <label>Grupos e docentes <span class="opcional">(opcional)</span></label>
+  <div class="helptext">Quando a reserva tem aula com docente (ex.: Inglês Nível 1: Grupo A com um docente e Grupo B com outro,
+    no mesmo horário), informe um grupo por linha. O docente fica ocupado nesses horários e eles contam na carga horária dele.</div>
+  <table class="grupos-tabela">
+    <thead><tr><th>Grupo</th><th>Docente</th><th></th></tr></thead>
+    <tbody id="grupos-linhas">
+      {% for g in form.grupos_linhas %}
+        <tr>
+          <td><input type="text" name="grupo_nome" maxlength="60" value="{{ g.nome }}" placeholder="Grupo A"></td>
+          <td><select name="grupo_professor"><option value="">— escolha o docente —</option>{% for pk, nome in form.professores_opcoes %}<option value="{{ pk }}"{% if g.professor|stringformat:"s" == pk|stringformat:"s" %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select></td>
+          <td><button type="button" class="botao secundario mini" data-remover-grupo>Retirar</button></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <template id="grupo-modelo">
+    <tr>
+      <td><input type="text" name="grupo_nome" maxlength="60" placeholder="Grupo A"></td>
+      <td><select name="grupo_professor"><option value="">— escolha o docente —</option>{% for pk, nome in form.professores_opcoes %}<option value="{{ pk }}">{{ nome }}</option>{% endfor %}</select></td>
+      <td><button type="button" class="botao secundario mini" data-remover-grupo>Retirar</button></td>
+    </tr>
+  </template>
+  <button type="button" class="botao secundario pequeno" id="grupo-incluir">+ Grupo</button>
+</div>

@@ -20,7 +20,7 @@ def _bloqueios_gerais(semestre, turma=None):
         filtro |= Q(tipo=T.BLOQUEIO_CURSO, cursos=turma.curso_id) | Q(tipo=T.TURMA_INDISPONIVEL, turma=turma)
     regras = RegraExcecao.objects.filter(
         Q(semestre__isnull=True) | Q(semestre=semestre), filtro, ativa=True
-    ).distinct().prefetch_related("horarios", "cursos", "turmas")
+    ).distinct().prefetch_related("horarios", "cursos", "turmas", "grupos__professor")
     bloqueios = {}
     for r in regras:
         if r.tipo == T.BLOQUEIO_CURSO and not r.atinge_turma(turma.id, turma.curso_id):
@@ -29,8 +29,26 @@ def _bloqueios_gerais(semestre, turma=None):
         ids = [h.id for h in r.horarios.all()] or todos_ids
         for d in dias:
             for h in ids:
-                bloqueios[(d, h)] = r.descricao
+                bloqueios[(d, h)] = r.texto_reserva
     return bloqueios
+
+
+def reservas_do_professor(semestre, professor) -> dict:
+    """Grupos de reservas de horário do docente, no formato de `extras` do quadro: (dia, horario_id) -> [..]."""
+    from apps.horarios.models import grupos_do_semestre
+
+    extras = {}
+    for g in grupos_do_semestre(semestre, [professor.id]):
+        r = g.regra
+        turmas = [t for t in semestre.turmas.select_related("curso") if r.atinge_turma(t.id, t.curso_id)]
+        texto = {"descricao": f"{r.descricao} – {g.nome}", "tipo": "Reserva de horário",
+                 "responsavel": f"{len(turmas)} turma{'s' if len(turmas) != 1 else ''}",
+                 "titulo": ", ".join(str(t) for t in turmas)}
+        dias = [d.value for d in DIAS] if r.dia is None else [r.dia]
+        for d in dias:
+            for h in r.horarios.all():
+                extras.setdefault((d, h.id), []).append(texto)
+    return extras
 
 
 def posicoes_do_pedido(request) -> set:
@@ -103,9 +121,14 @@ def grade_da_turma(grade, turma, marcar=frozenset()):
 
 def grade_do_professor(grade, professor, marcar=frozenset()):
     aulas = list(_aulas(grade).filter(professor=professor))
-    turnos = sorted({a.horario.turno for a in aulas}, key="MTN".index) or ["M", "T", "N"]
-    quadro = _quadro(grade, aulas, turnos, marcar=marcar)
+    reservas = reservas_do_professor(grade.semestre, professor)
+    turno_reserva = dict(HorarioAula.objects.filter(id__in={h for _d, h in reservas}).values_list("id", "turno"))
+    turnos = sorted({a.horario.turno for a in aulas} | set(turno_reserva.values()), key="MTN".index) \
+        or ["M", "T", "N"]
+    quadro = _quadro(grade, aulas, turnos, extras=reservas, marcar=marcar)
     quadro["titulo"] = professor.nome
+    quadro["total_atividades"] = sum(len(v) for v in reservas.values())
+    quadro["rotulo_atividades"] = "tempo(s) de reserva de horário"
     return quadro
 
 

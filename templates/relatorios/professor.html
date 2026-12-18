@@ -33,7 +33,7 @@
     <span class="situacao situacao-{{ m.situacao }}">{{ m.situacao_rotulo }}</span>
   </div>
   <div class="ficha-carga">
-    <div class="metrica grande"><span>Carga total</span><strong>{{ m.total }} <small>h/a</small></strong><em>{{ m.aulas }} de aula + {{ m.ensino }} de atividades de ensino</em></div>
+    <div class="metrica grande"><span>Carga total</span><strong>{{ m.total }} <small>h/a</small></strong><em>{{ m.aulas }} de aula + {{ m.ensino }} de atividades de ensino{% if m.reservas %} + {{ m.reservas }} de reserva de horário{% endif %}</em></div>
     <div class="ficha-faixa">{% include "relatorios/_faixa.html" %}
       {% if m.limite is not None %}<p class="ajuda">Faixa do perfil: {{ m.minimo }} a {{ m.limite }} h/a.</p>{% else %}<p class="ajuda">Sem perfil RAD: não há faixa para comparar. Defina o perfil em Cadastros › Professores.</p>{% endif %}
     </div>
@@ -54,7 +54,7 @@
 {% with q=quadro %}{% include "relatorios/_quadro.html" with modo_professor=True pode_ajustar=False %}{% endwith %}
 
 <div class="cartao nao-imprimir-quebra">
-  <h2>Evolução da carga por semestre <small>(aulas atribuídas + atividades de ensino)</small></h2>
+  <h2>Evolução da carga por semestre <small>(aulas atribuídas + atividades de ensino + reservas de horário)</small></h2>
   {% include "relatorios/_evolucao.html" %}
 </div>
 
