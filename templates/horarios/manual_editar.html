@@ -48,7 +48,7 @@
         <li><span class="amostra alvo"></span><strong>Verde</strong>: liberada para a disciplina.</li>
         <li><span class="amostra indisponivel"></span><strong>Cinza claro</strong>: fora da disponibilidade de turno do docente ou em horário de regra de indisponibilidade dele (passe o mouse para ver o motivo). Pode colocar, mas gera aviso.</li>
         <li><span class="amostra ocupado"></span><strong>Hachurada</strong>: o docente já tem aula em outra turma neste horário.</li>
-        <li><span class="amostra bloqueado"></span><strong>Cinza com texto</strong>: bloqueio geral ou da turma (ex.: reunião de quarta, 16h10–17h50).</li>
+        <li><span class="amostra bloqueado"></span><strong>Lilás com texto</strong>: bloqueio geral, da turma ou reserva de horário (ex.: reunião de quarta, 16h10–17h50; Clube de Leitura).</li>
         <li><span class="amostra mesma"></span><strong>Creme</strong>: onde a disciplina escolhida já está colocada.</li>
       </ul>
     </section>
@@ -156,7 +156,7 @@
       <li><span class="amostra alvo"></span>Liberada</li>
       <li><span class="amostra indisponivel"></span>Fora da disponibilidade / regra do docente (aceita, com aviso)</li>
       <li><span class="amostra ocupado"></span>Docente em outra turma</li>
-      <li><span class="amostra bloqueado"></span>Bloqueio geral ou da turma</li>
+      <li><span class="amostra bloqueado"></span>Bloqueio ou reserva de horário</li>
       <li><span class="amostra mesma"></span>Disciplina escolhida já colocada</li>
     </ul>
     <form method="post" action="{% url 'horarios:manual_limpar_turma' grade.pk %}" class="manual-limpar"
