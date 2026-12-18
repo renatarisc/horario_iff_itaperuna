@@ -76,3 +76,31 @@ class CoordenacaoPorCursoTest(TestCase):
         self.assertEqual(resp.status_code, 302)
         novo = get_user_model().objects.get(username="novo-coord")
         self.assertEqual(novo.cursos_limitados, {self.meu.pk})
+
+
+class DirecaoIncluiUsuarioTest(TestCase):
+    """A Direção inclui usuários, mas não edita nem exclui (nem o administrador)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("configurar_grupos", stdout=StringIO())
+        User = get_user_model()
+        cls.diretor = User.objects.create_user("dir2", password="x")
+        cls.diretor.groups.add(Group.objects.get(name=DIRECAO))
+        cls.admin = User.objects.create_superuser("adm2", password="x")
+
+    def test_inclui_mas_nao_edita_nem_exclui(self):
+        self.client.force_login(self.diretor)
+        lista = self.client.get(reverse("cadastros:lista", args=["usuarios"]))
+        self.assertContains(lista, "Incluir usuário")
+        self.assertNotContains(lista, reverse("cadastros:editar", args=["usuarios", self.admin.pk]))
+        prof = Group.objects.get(name="Professor")
+        resp = self.client.post(reverse("cadastros:novo", args=["usuarios"]), {
+            "username": "novo-prof", "senha": "Senha-longa-123", "groups": [prof.pk], "is_active": "on"})
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(get_user_model().objects.get(username="novo-prof").is_superuser)
+        self.assertEqual(self.client.get(reverse("cadastros:editar", args=["usuarios", self.admin.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse("cadastros:editar", args=["usuarios", self.admin.pk]),
+                                          {"username": "x", "senha": "Outra-senha-123"}).status_code, 403)
+        self.assertEqual(self.client.post(reverse("cadastros:excluir", args=["usuarios", self.admin.pk])).status_code, 403)
+        self.assertTrue(get_user_model().objects.filter(pk=self.admin.pk, username="adm2").exists())

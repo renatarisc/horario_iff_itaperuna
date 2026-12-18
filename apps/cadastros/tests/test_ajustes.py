@@ -175,8 +175,8 @@ class TelasTest(TestCase):
         ]
         for url in urls:
             self.assertEqual(self.client.get(url).status_code, 200, url)
-        # A Direção consulta usuários, mas não cria (somente superusuário).
-        self.assertEqual(self.client.get(reverse("cadastros:novo", args=["usuarios"])).status_code, 403)
+        # A Direção consulta e inclui usuários, mas não edita nem exclui (somente superusuário).
+        self.assertEqual(self.client.get(reverse("cadastros:novo", args=["usuarios"])).status_code, 200)  # inclui; não edita
 
     def test_incluir_curso_pela_tela(self):
         self.client.force_login(self.diretor)
