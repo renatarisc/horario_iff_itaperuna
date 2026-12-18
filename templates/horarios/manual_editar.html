@@ -262,8 +262,12 @@
       ? "Colocando " + botao.dataset.nome + ": as células verdes estão dentro da disponibilidade do docente; as cinza também aceitam, com aviso."
       : botao.dataset.nome + ": nenhum horário livre dentro da disponibilidade do docente nesta turma; as células cinza aceitam, com aviso.";
   }
-  document.querySelectorAll(".manual-disc").forEach(b => b.addEventListener("click", () =>
-    escolher(b.getAttribute("aria-pressed") === "true" ? null : b)));
+  document.querySelectorAll(".manual-disc").forEach(b => b.addEventListener("click", () => {
+    escolher(b.getAttribute("aria-pressed") === "true" ? null : b);
+    // Celular: a lista fica abaixo da grade; ao escolher, volta para a grade.
+    if (escolhida && matchMedia("(max-width: 760px)").matches)
+      document.querySelector(".manual-quadro").scrollIntoView({behavior: "smooth", block: "start"});
+  }));
 
   async function enviar(url, dados) {
     const corpo = new FormData();

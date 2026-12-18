@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#28372C">
   <link rel="icon" type="image/png" href="{% static 'img/teacher-clock-favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'img/teacher-clock-apple-touch-icon.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=teacher-clock-94">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=teacher-clock-95">
 </head>
 <body class="{% block classe_body %}{% endblock %}">
 {% if user.is_authenticated %}
@@ -16,7 +16,8 @@
     <img src="{% static 'img/teacher-clock-logo.png' %}" alt="" width="40" height="40">
     <span><strong>Teacher Clock</strong></span>
   </a>
-  <nav>
+  <button type="button" class="menu-celular" aria-expanded="false" aria-controls="menu-topo">☰ Menu</button>
+  <nav id="menu-topo">
     <a href="{% url 'relatorios:indice' %}"{% if menu_ativo == "relatorios" %} class="ativo" aria-current="page"{% endif %}>Relatórios</a>
     {% if perms.horarios.view_gradehorario and eh_diretor %}<a href="{% url 'horarios:lista' %}"{% if menu_ativo == "grades" %} class="ativo" aria-current="page"{% endif %}>Horários</a>{% endif %}
     {% if perms.horarios.add_gradehorario %}<a href="{% url 'horarios:manual_lista' %}"{% if menu_ativo == "manual" %} class="ativo" aria-current="page"{% endif %}>Horário manual</a>{% endif %}
@@ -133,6 +134,24 @@
     var x = el.querySelector(".msg-fechar");
     if (x) x.addEventListener("click", function () { fecharAviso(el); });
     if (el.classList.contains("msg-success")) setTimeout(function () { fecharAviso(el); }, 6000);
+  });
+  // Celular: o botão "Menu" abre e fecha o menu do topo.
+  (function () {
+    var botao = document.querySelector(".menu-celular");
+    if (!botao) return;
+    botao.addEventListener("click", function () {
+      var aberto = botao.closest(".topo").classList.toggle("aberto");
+      botao.setAttribute("aria-expanded", aberto);
+    });
+  })();
+  // Tabelas largas rolam para o lado (no celular), sem estourar a tela.
+  document.querySelectorAll("main table.tabela, main table.quadro").forEach(function (t) {
+    var pai = t.parentElement;
+    if (pai.classList.contains("rolagem") || pai.classList.contains("tabela-rolagem")) return;
+    var caixa = document.createElement("div");
+    caixa.className = "rolagem-celular";
+    pai.insertBefore(caixa, t);
+    caixa.appendChild(t);
   });
   // Fecha o seletor de semestre ao clicar fora dele ou apertar Esc.
   document.addEventListener("click", function (e) {

@@ -789,3 +789,60 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 /* Importação: botão do modelo abaixo da instrução de cada planilha */
 .lista-importadores li { margin-bottom: .8rem; }
 .lista-importadores li > div { margin-top: .35rem; }
+
+/* ================= Celular e telas pequenas ================= */
+.menu-celular { display: none; }
+.rolagem-celular { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rolagem-celular > .tabela { margin-bottom: 0; }
+.rolagem-celular { margin-bottom: 1rem; }
+@media print { .rolagem-celular { overflow: visible; } }
+/* Telas de toque: o que só aparecia ao passar o mouse fica sempre visível. */
+@media (hover: none) {
+  .quadro.manual .manual-remover { position: static; opacity: 1; margin-top: .25rem; }
+  .quadro.manual .aula { padding-right: 0; }
+}
+@media (max-width: 760px) {
+  main { padding: .75rem; }
+  h1 { font-size: 1.45rem; }
+  h2 { font-size: 1.2rem; }
+  .cartao { padding: .8rem .9rem; }
+  /* Menu do topo recolhido atrás do botão "Menu" */
+  .topo { gap: .6rem; padding: .5rem .75rem; }
+  .marca img { width: 32px; height: 32px; }
+  .marca strong { font-size: 1.05rem; }
+  .menu-celular { display: inline-flex; align-items: center; margin-left: auto; padding: .4rem .9rem; border-radius: 99px;
+    border: 1.5px solid var(--amarelo); background: transparent; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .topo.aberto .menu-celular { background: var(--amarelo); color: var(--verde-escuro); }
+  .topo nav, .topo .usuario { display: none; flex-basis: 100%; }
+  .topo.aberto nav { display: flex; flex-direction: column; }
+  .topo.aberto nav a { padding: .6rem .8rem; }
+  .topo.aberto .usuario { display: flex; flex-wrap: wrap; padding: .3rem 0; }
+  .seletor-semestre-menu { right: auto; left: 0; }
+  /* Campos: 16px evita o zoom automático do iPhone ao tocar no campo */
+  input[type=text], input[type=password], input[type=number], input[type=email], input[type=date], input[type=time], select, textarea { font-size: 16px; }
+  form select, select { max-width: 100%; }
+  .botao { white-space: normal; text-align: center; }
+  .acoes .botao { flex: 0 1 auto; }
+  /* Quadros de horário: largura mínima legível, rolando para o lado, com a coluna dos horários fixa */
+  .rolagem-celular > .quadro { min-width: 560px; }
+  .quadro th, .quadro td { font-size: .75rem; padding: .25rem; }
+  .quadro tbody th { width: 64px; white-space: normal; position: sticky; left: 0; z-index: 1; background: var(--cartao); }
+  .quadro thead th:first-child { position: sticky; left: 0; z-index: 2; width: 64px; }
+  .quadro.manual td { height: auto; min-height: 2.6rem; }
+  /* Itens com largura mínima grande demais para o celular */
+  .manual-renomear form { min-width: min(22rem, 88vw); }
+  .grupos-tabela select, .pref-busca input, .pref-semestre select, .pref-semestre .ajuda { min-width: 0; }
+  .barra-linha { grid-template-columns: minmax(5rem, 8rem) 1fr 2.5rem; }
+  .gerar-barra { flex-wrap: wrap; gap: .5rem; }
+  .manual-filtros { gap: .75rem; padding: .7rem .9rem; }
+  .manual-curso { flex-wrap: wrap; }
+}
+/* Itens de grade não alargam a tela por causa de uma tabela larga (ela rola dentro deles). */
+.manual-area, .colunas, .colunas.colunas-iguais { min-width: 0; }
+.manual-area > *, .colunas > *, .grade-cartoes > *, .painel > *, .cursos-colunas > *, .pref-quadros > *, .sugestoes-lista > * { min-width: 0; }
+@media (max-width: 760px) { .manual-area { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .manual-curso { max-width: 100%; min-width: 0; }
+  .manual-curso select { width: 100%; max-width: 100%; }
+  .manual-renomear form { position: fixed; left: .75rem; right: .75rem; top: auto; min-width: 0; margin-top: .4rem; }
+}
