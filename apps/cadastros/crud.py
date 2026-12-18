@@ -205,9 +205,9 @@ class RegraExcecaoForm(forms.ModelForm):
         self.fields["cursos"].label = "Cursos com a reserva"
         self.fields["horarios"].label = "Horários"
         self.fields["turmas"].queryset = Turma.objects.select_related("curso", "semestre")
-        self.fields["turmas"].help_text = (
-            "Aparecem as turmas dos cursos marcados, no semestre escolhido. Marque só se a reserva for para "
-            "algumas turmas; curso sem turma marcada = todas as turmas do curso.")
+        self.fields["cursos"].help_text = (
+            "Ao marcar um curso, as turmas dele aparecem logo abaixo (do semestre escolhido). "
+            "Marque turmas só se a reserva for para algumas; sem turma marcada = todas as turmas do curso.")
 
     @property
     def campos_por_tipo(self):
@@ -219,27 +219,22 @@ class RegraExcecaoForm(forms.ModelForm):
 
     @property
     def grupos_cursos(self):
-        """Cursos agrupados por nível, para a tela mostrar blocos em vez de uma lista corrida."""
+        """Cursos agrupados por nível (uma coluna por nível), cada um com as suas turmas logo abaixo."""
+        turmas = {}
+        for w in self["turmas"].subwidgets:
+            t = self._instancia(w)
+            if t is not None:
+                turmas.setdefault(t.curso_id, []).append({"w": w, "nome": str(t)})
         grupos = {n: [] for n in Nivel}
         for w in self["cursos"].subwidgets:
             c = self._instancia(w)
             if c is not None:
-                grupos.setdefault(c.nivel, []).append(
-                    {"w": w, "sigla": c.sigla, "nome": c.nome, "extra": c.get_turno_display().split(" (")[0]})
-        return [{"titulo": Nivel(n).label, "itens": sorted(i, key=lambda x: x["nome"])}
+                grupos.setdefault(c.nivel, []).append({
+                    "w": w, "id": c.id, "sigla": c.sigla, "nome": c.nome,
+                    "turno": c.get_turno_display().split(" (")[0], "turmas": turmas.get(c.id, []),
+                })
+        return [{"titulo": Nivel(n).label, "cursos": sorted(i, key=lambda x: x["nome"])}
                 for n, i in grupos.items() if i]
-
-    @property
-    def grupos_turmas(self):
-        """Turmas agrupadas por curso (a tela mostra só os cursos marcados e o semestre escolhido)."""
-        grupos = {}
-        for w in self["turmas"].subwidgets:
-            t = self._instancia(w)
-            if t is not None:
-                g = grupos.setdefault(t.curso_id, {"titulo": f"{t.curso.sigla} – {t.curso.nome}",
-                                                   "curso": t.curso_id, "itens": []})
-                g["itens"].append({"w": w, "sigla": str(t), "nome": "", "extra": ""})
-        return sorted(grupos.values(), key=lambda g: g["titulo"])
 
     def clean(self):
         dados = super().clean()

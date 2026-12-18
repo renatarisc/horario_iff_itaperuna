@@ -8,20 +8,22 @@
   <form method="post">{% csrf_token %}
     {% if form.non_field_errors %}<ul class="lista erro">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     {% for campo in form %}
+      {% if cad.slug == "regras-excecao" and campo.name == "turmas" %}
+        {# As turmas aparecem dentro do campo de cursos, sob cada curso marcado. #}
+        {% if campo.errors %}<div class="campo com-erro">{{ campo.errors }}</div>{% endif %}
+      {% else %}
       <div class="campo{% if campo.errors %} com-erro{% endif %}">
         {{ campo.label_tag }}
         {% if cad.slug == "regras-excecao" and campo.name == "cursos" %}
           {% if campo.help_text %}<div class="helptext">{{ campo.help_text|safe }}</div>{% endif %}
-          {% include "cadastros/_escolha_agrupada.html" with grupos=form.grupos_cursos %}
-        {% elif cad.slug == "regras-excecao" and campo.name == "turmas" %}
-          {% if campo.help_text %}<div class="helptext">{{ campo.help_text|safe }}</div>{% endif %}
-          {% include "cadastros/_escolha_agrupada.html" with grupos=form.grupos_turmas %}
+          {% include "cadastros/_cursos_turmas.html" with grupos=form.grupos_cursos %}
         {% else %}
         {{ campo }}
         {% if campo.help_text %}<div class="helptext">{{ campo.help_text|safe }}</div>{% endif %}
         {% endif %}
         {{ campo.errors }}
       </div>
+      {% endif %}
     {% endfor %}
     <div class="acoes">
       <button class="botao">Salvar</button>
@@ -55,33 +57,31 @@
   tipo.addEventListener("change", atualizar);
   atualizar();
 
-  // Turmas: só as dos cursos marcados e do semestre escolhido. Desmarcar o curso desmarca suas turmas.
+  // Turmas: aparecem sob o curso marcado, só as do semestre escolhido. Desmarcar o curso desmarca suas turmas.
   const semestre = document.getElementById("id_semestre");
-  const turmas = [...document.querySelectorAll("input[name='turmas']")];
-  const campoTurmas = bloco("turmas");
-  if (!campoTurmas || !semestre) return;
-  const aviso = document.createElement("div");
-  aviso.className = "escolha-aviso";
-  campoTurmas.querySelector(".escolha-grupos").before(aviso);
+  if (!semestre) return;
   function filtrarTurmas() {
-    const cursos = new Set([...document.querySelectorAll("input[name='cursos']:checked")].map(c => c.value));
-    let visiveis = 0;
-    turmas.forEach(t => {
-      const ok = !!semestre.value && cursos.has(t.dataset.curso) && t.dataset.semestre === semestre.value;
-      if (!ok) t.checked = false;
-      t.closest(".escolha-opcao").hidden = !ok;
-      if (ok) visiveis++;
+    document.querySelectorAll(".curso-item").forEach(item => {
+      const marcado = item.querySelector("input[name='cursos']").checked;
+      const caixa = item.querySelector(".curso-turmas");
+      item.classList.toggle("marcado", marcado);
+      let visiveis = 0;
+      item.querySelectorAll(".turma-opcao").forEach(op => {
+        const t = op.querySelector("input");
+        const ok = marcado && !!semestre.value && t.dataset.semestre === semestre.value;
+        if (!ok) t.checked = false;
+        op.hidden = !ok;
+        if (ok) visiveis++;
+      });
+      caixa.hidden = !marcado;
+      const nota = caixa.querySelector(".curso-turmas-nota");
+      const marcadas = item.querySelectorAll(".turma-opcao input:checked").length;
+      nota.textContent = !semestre.value ? "Todas as turmas (escolha o semestre para selecionar turmas)"
+        : !visiveis ? "Nenhuma turma neste semestre"
+        : marcadas ? "Só as turmas marcadas:" : "Todas as turmas, ou marque algumas:";
     });
-    campoTurmas.querySelectorAll(".escolha-grupo").forEach(g => {
-      g.hidden = !g.querySelector(".escolha-opcao:not([hidden])");
-    });
-    aviso.textContent = !cursos.size ? "Marque um curso para ver as turmas."
-      : !semestre.value ? "Escolha o semestre para ver as turmas (sem semestre, a reserva vale para todas as turmas dos cursos)."
-      : !visiveis ? "Nenhuma turma dos cursos marcados neste semestre."
-      : "";
-    aviso.hidden = !aviso.textContent;
   }
-  document.querySelectorAll("input[name='cursos']").forEach(c => c.addEventListener("change", filtrarTurmas));
+  document.querySelectorAll("input[name='cursos'], input[name='turmas']").forEach(c => c.addEventListener("change", filtrarTurmas));
   semestre.addEventListener("change", filtrarTurmas);
   filtrarTurmas();
 })();

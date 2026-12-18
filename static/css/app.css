@@ -710,17 +710,24 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 /* Local da aula (sala e/ou laboratório) nos horários dos docentes: mesma fonte da turma. */
 .aula .local .lab { color: var(--cor-escura); font-weight: 600; }
 
-/* Escolha agrupada (regra de exceção: cursos por nível, turmas por curso) */
-.escolha-grupos { display: flex; flex-direction: column; gap: .75rem; margin-top: .6rem; }
-.escolha-grupo-titulo { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin-bottom: .3rem; }
-.escolha-opcoes { display: flex; flex-wrap: wrap; gap: .4rem; }
-.formulario .escolha-opcao { display: inline-flex; align-items: baseline; gap: .4rem; margin: 0; padding: .35rem .7rem; font-weight: 400; font-size: .88rem;
-  background: #fff; border: 1px solid var(--borda); border-radius: 999px; cursor: pointer; transition: background .12s, border-color .12s; }
-.formulario .escolha-opcao:hover { border-color: var(--amarelo); background: var(--creme-1); }
-.formulario .escolha-opcao input { margin: 0; align-self: center; accent-color: var(--verde-escuro); }
-.formulario .escolha-opcao b { font-weight: 700; }
-.formulario .escolha-opcao small { color: var(--suave); font-size: .75rem; }
-.formulario .escolha-opcao:has(input:checked) { background: var(--creme-3); border-color: var(--amarelo); }
-.formulario .escolha-opcao[hidden], .escolha-grupo[hidden] { display: none; }
-.escolha-aviso { font-size: .82rem; color: var(--suave); font-style: italic; margin-top: .3rem; }
-.escolha-aviso[hidden] { display: none; }
+/* Reserva de horário: cursos em colunas por nível, turmas recuadas sob o curso marcado */
+.cursos-colunas { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: .8rem; align-items: start; margin-top: .6rem; }
+.cursos-coluna { border: 1px solid var(--borda); border-radius: 10px; background: #fff; overflow: hidden; }
+.cursos-coluna h3 { margin: 0; padding: .45rem .8rem; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--verde-escuro); background: var(--verde-lousa-claro); border-bottom: 1px solid var(--borda); }
+.cursos-coluna ul { list-style: none; margin: 0; padding: .25rem 0; }
+.curso-item.marcado { background: var(--creme-1); }
+.formulario .curso-linha { display: grid; grid-template-columns: auto 4.6rem 1fr auto; align-items: center; gap: .5rem;
+  margin: 0; padding: .32rem .8rem; font-weight: 400; font-size: .88rem; cursor: pointer; }
+.formulario .curso-linha:hover { background: var(--creme-1); }
+.curso-linha input { margin: 0; accent-color: var(--verde-escuro); }
+.curso-linha b { font-weight: 700; }
+.curso-linha .curso-nome { line-height: 1.25; }
+.curso-linha small { color: var(--suave); font-size: .72rem; }
+.curso-turmas { padding: .1rem .8rem .5rem 2.1rem; }
+.curso-turmas[hidden] { display: none; }
+.curso-turmas-nota { font-size: .75rem; color: var(--suave); font-style: italic; margin-bottom: .25rem; }
+.curso-turmas-opcoes { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+.formulario .turma-opcao { display: inline-flex; align-items: center; gap: .3rem; margin: 0; font-weight: 500; font-size: .82rem; cursor: pointer; }
+.formulario .turma-opcao[hidden] { display: none; }
+.turma-opcao input { margin: 0; accent-color: var(--verde-escuro); }

@@ -1,0 +1,18 @@
+<div class="cursos-colunas" id="id_{{ campo.name }}">
+  {% for g in grupos %}
+    <section class="cursos-coluna">
+      <h3>{{ g.titulo }}</h3>
+      <ul>
+        {% for c in g.cursos %}
+          <li class="curso-item">
+            <label class="curso-linha" for="{{ c.w.id_for_label }}">{{ c.w.tag }}<b>{{ c.sigla }}</b><span class="curso-nome">{{ c.nome }}</span><small>{{ c.turno }}</small></label>
+            <div class="curso-turmas" hidden>
+              <div class="curso-turmas-nota"></div>
+              {% if c.turmas %}<div class="curso-turmas-opcoes">{% for t in c.turmas %}<label class="turma-opcao" for="{{ t.w.id_for_label }}">{{ t.w.tag }}{{ t.nome }}</label>{% endfor %}</div>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
+</div>
