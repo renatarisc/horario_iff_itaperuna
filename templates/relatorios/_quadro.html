@@ -1,4 +1,5 @@
 <section class="quadro-bloco">
+  {% if cabecalho_por_quadro %}{% include "relatorios/_cabecalho_quadro.html" %}{% endif %}
   <h2>{{ q.titulo }}{% if q.total_aulas is not None %} <small>({{ q.total_aulas }} aula{{ q.total_aulas|pluralize }} | {{ q.total_disciplinas }} disciplina{{ q.total_disciplinas|pluralize }}{% if q.total_atividades %} + {{ q.total_atividades }} tempo(s) de atividades extras{% endif %})</small>{% endif %}</h2>
   {% if q.sala %}<p class="quadro-sala">Sala: <strong>{{ q.sala }}</strong></p>{% endif %}
   {% if q.subtitulo %}<p class="ajuda">Área prioritária: {{ q.subtitulo }}</p>{% endif %}

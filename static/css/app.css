@@ -749,3 +749,23 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .turma-opcao input { margin: 0; accent-color: var(--verde-escuro); }
 .curso-turmas-nota.alerta { color: var(--erro); font-style: normal; font-weight: 600; }
 .selo.origem-manual { background: var(--verde-lousa-claro); color: var(--verde-escuro); border: 1px solid #C9CDC6; }
+
+/* Título de cada quadro no cabeçalho impresso (logo | título | instituição e data), uma faixa por página */
+.cabecalho-quadro { display: none; }
+@media print {
+  body.titulo-no-cabecalho .impressao-fixa-topo,
+  body.titulo-no-cabecalho main h1,
+  body.titulo-no-cabecalho .contexto-horario,
+  body.titulo-no-cabecalho .quadro-bloco > h2,
+  body.titulo-no-cabecalho .quadro-bloco > .quadro-sala,
+  body.titulo-no-cabecalho .quadro-bloco > p.ajuda { display: none !important; }
+  body.titulo-no-cabecalho .moldura-impressao > thead .espaco-impressao { height: 5mm; }
+  .cabecalho-quadro { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4mm; margin-bottom: 3mm; }
+  .cabecalho-quadro-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 1mm; text-align: right; }
+  .cabecalho-quadro-dir .impressao-nome { flex: none; }
+  .cabecalho-quadro-esq { display: flex; align-items: center; gap: 2mm; }
+  .cabecalho-quadro-titulo { text-align: center; font-size: 13pt; line-height: 1.25; }
+  .cabecalho-quadro-titulo small { font-size: 10pt; font-weight: 400; color: #444; }
+  .cabecalho-quadro-sub { display: block; font-size: 9pt; color: #555; }
+  .quadro-bloco:last-of-type { break-after: auto; }
+}

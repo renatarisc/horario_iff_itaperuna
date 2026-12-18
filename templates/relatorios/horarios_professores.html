@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block ajuda %}relatorios{% endblock %}
+{% block classe_body %}titulo-no-cabecalho{% endblock %}
 {% block conteudo %}
 <div class="acoes nao-imprimir">
   <a class="botao-voltar" href="{% url 'relatorios:todos_professores' grade.pk %}"><span class="seta" aria-hidden="true">←</span>Painel dos docentes</a>
@@ -9,5 +10,5 @@
 </div>
 <h1>{{ titulo }}</h1>
 {% include "relatorios/_contexto_horario.html" %}
-{% for q in quadros %}{% include "relatorios/_quadro.html" with modo_professor=True pode_ajustar=False %}{% empty %}<p>Nenhum professor com aulas neste horário.</p>{% endfor %}
+{% for q in quadros %}{% include "relatorios/_quadro.html" with modo_professor=True pode_ajustar=False cabecalho_por_quadro=True subtitulo_impressao=titulo %}{% empty %}<p>Nenhum professor com aulas neste horário.</p>{% endfor %}
 {% endblock %}

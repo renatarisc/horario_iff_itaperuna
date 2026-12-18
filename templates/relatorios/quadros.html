@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block titulo %}{{ titulo }}{% endblock %}
+{% block classe_body %}titulo-no-cabecalho{% endblock %}
 {% block conteudo %}
 <div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'relatorios:indice' %}?grade={{ grade.pk }}"><span class="seta" aria-hidden="true">←</span>Relatórios</a> <button type="button" class="botao secundario" onclick="window.print()">Imprimir</button></div>
 <h1>{{ titulo }}</h1>
 {% include "relatorios/_contexto_horario.html" %}
-{% for q in quadros %}{% include "relatorios/_quadro.html" %}{% empty %}<p>Nenhuma turma.</p>{% endfor %}
+{% for q in quadros %}{% include "relatorios/_quadro.html" with cabecalho_por_quadro=True subtitulo_impressao=titulo %}{% empty %}<p>Nenhuma turma.</p>{% endfor %}
 {% endblock %}

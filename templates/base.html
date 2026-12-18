@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#28372C">
   <link rel="icon" type="image/png" href="{% static 'img/teacher-clock-favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'img/teacher-clock-apple-touch-icon.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=teacher-clock-90">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=teacher-clock-91">
 </head>
-<body>
+<body class="{% block classe_body %}{% endblock %}">
 {% if user.is_authenticated %}
 <header class="topo nao-imprimir">
   <a class="marca" href="{% url 'core:inicio' %}">

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block ajuda %}laboratorios{% endblock %}
+{% block classe_body %}titulo-no-cabecalho{% endblock %}
 {% block conteudo %}
 <div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'relatorios:indice' %}?grade={{ grade.pk }}"><span class="seta" aria-hidden="true">←</span>Relatórios</a> <button type="button" class="botao secundario" onclick="window.print()">Imprimir</button></div>
 <h1>{{ titulo }}</h1>
@@ -15,5 +16,5 @@
   <div class="filtros-botoes"><button class="botao">Filtrar</button> <a class="botao secundario" href="?">Limpar</a></div>
 </form>
 <p class="ajuda nao-imprimir">Inclui as aulas do horário e as <a href="{% url 'cadastros:lista' 'atividades-laboratorio' %}">atividades extras</a> cadastradas para {{ grade.semestre }}.</p>
-{% for q in quadros %}{% include "relatorios/_quadro.html" with modo_laboratorio=True pode_ajustar=False %}{% empty %}<p>Nenhum laboratório com esses filtros.</p>{% endfor %}
+{% for q in quadros %}{% include "relatorios/_quadro.html" with modo_laboratorio=True pode_ajustar=False cabecalho_por_quadro=True subtitulo_impressao=titulo %}{% empty %}<p>Nenhum laboratório com esses filtros.</p>{% endfor %}
 {% endblock %}
