@@ -36,6 +36,7 @@
 </div>
 {% if cad.slug == "regras-excecao" %}
 {{ form.campos_por_tipo|json_script:"campos-por-tipo" }}
+{{ form.dicas_motivo|json_script:"dicas-motivo" }}
 <script>
 // Mostra só os campos que valem para o tipo de regra escolhido.
 (function () {
@@ -47,8 +48,15 @@
     const el = document.querySelector("[name='" + nome + "']");
     return el && el.closest(".campo");
   }
+  const dicas = JSON.parse(document.getElementById("dicas-motivo").textContent);
+  const motivo = document.getElementById("id_descricao");
+  const dicaMotivo = motivo && motivo.closest(".campo").querySelector(".helptext");
+  const dicaPadrao = dicaMotivo ? dicaMotivo.textContent : "";
   function atualizar() {
     const usados = mapa[tipo.value];
+    const d = dicas[tipo.value];
+    if (motivo) motivo.placeholder = d ? d.exemplo : "";
+    if (dicaMotivo) dicaMotivo.textContent = d ? d.dica : dicaPadrao;
     variaveis.forEach(nome => {
       const b = bloco(nome);
       // Sem tipo escolhido, os campos gerais aparecem; cursos/turmas só na reserva de horário.

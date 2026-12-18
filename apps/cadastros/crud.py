@@ -191,13 +191,35 @@ class RegraExcecaoForm(forms.ModelForm):
         T.NOTURNO_SEPARADO: [],
     }
 
+    # Exemplos de motivo mostrados conforme o tipo escolhido (dica abaixo do campo e texto de exemplo nele).
+    DICAS_MOTIVO = {
+        T.BLOQUEIO_GERAL: ("Reunião pedagógica",
+                           "Ex.: Reunião pedagógica, conselho de classe, evento do campus, formação docente."),
+        T.BLOQUEIO_CURSO: ("Clube de Leitura",
+                           "Ex.: Clube de Leitura, treinamento para olimpíadas, projeto de extensão, monitoria, "
+                           "aula de reforço."),
+        T.PROFESSOR_INDISPONIVEL: ("Capacitação às sextas",
+                                   "Ex.: Capacitação, coordenação de curso, atuação em outro campus, "
+                                   "atendimento a estudantes."),
+        T.TURMA_INDISPONIVEL: ("Visita técnica",
+                               "Ex.: Visita técnica, estágio, atividade de campo, semana de provas."),
+        T.LABORATORIO_INDISPONIVEL: ("Manutenção dos computadores",
+                                     "Ex.: Manutenção, reforma, uso por outro setor, instalação de equipamentos."),
+        T.FIXAR_AULA: ("Aula prática combinada com o laboratório",
+                       "Ex.: Docente de outro campus só nesse dia, aula prática agendada, combinação com a turma."),
+        T.AULAS_JUNTAS: ("Aula prática que precisa de tempos seguidos",
+                         "Ex.: Aula prática longa, saída de campo, laboratório que exige preparação."),
+        T.NOTURNO_SEPARADO: ("Docente disponível só em dias diferentes",
+                             "Ex.: Docente com disponibilidade em dias diferentes, disciplina com parte a distância."),
+    }
+
     class Meta:
         model = RegraExcecao
         fields = ["tipo", "descricao", "semestre", "cursos", "turmas", "professor", "turma", "laboratorio", "atribuicao",
                   "dia", "horarios", "ativa"]
         widgets = {"horarios": forms.CheckboxSelectMultiple, "cursos": forms.CheckboxSelectMultiple,
                    "turmas": _CheckboxTurmas}
-        help_texts = {"descricao": "Ex.: Clube de Leitura, preparação para olimpíadas, reunião pedagógica."}
+        help_texts = {"descricao": "Escolha o tipo para ver exemplos de motivo."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -213,6 +235,10 @@ class RegraExcecaoForm(forms.ModelForm):
     @property
     def campos_por_tipo(self):
         return {str(k): v for k, v in self.CAMPOS_POR_TIPO.items()}
+
+    @property
+    def dicas_motivo(self):
+        return {str(k): {"exemplo": e, "dica": d} for k, (e, d) in self.DICAS_MOTIVO.items()}
 
     @staticmethod
     def _instancia(w):
