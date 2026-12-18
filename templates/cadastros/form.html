@@ -51,7 +51,9 @@
     const usados = mapa[tipo.value];
     variaveis.forEach(nome => {
       const b = bloco(nome);
-      if (b) b.hidden = !!usados && !usados.includes(nome);
+      // Sem tipo escolhido, os campos gerais aparecem; cursos/turmas só na reserva de horário.
+      const exclusivo = nome === "cursos" || nome === "turmas";
+      if (b) b.hidden = usados ? !usados.includes(nome) : exclusivo;
     });
   }
   tipo.addEventListener("change", atualizar);

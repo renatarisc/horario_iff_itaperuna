@@ -12,7 +12,7 @@ from typing import Callable
 from django import forms
 from django.contrib.auth.models import Group
 
-from apps.cadastros.choices import Nivel
+from apps.cadastros.choices import Nivel, TurnoCurso
 from apps.contas.models import Usuario
 from apps.horarios.models import AtividadeLaboratorio, HorarioAula, RegraExcecao
 
@@ -206,7 +206,8 @@ class RegraExcecaoForm(forms.ModelForm):
         self.fields["horarios"].label = "Horários"
         self.fields["turmas"].queryset = Turma.objects.select_related("curso", "semestre")
         self.fields["cursos"].help_text = (
-            "Ao marcar um curso, as turmas dele aparecem logo abaixo (do semestre escolhido). "
+            "Cursos por turno e modalidade. Ao marcar um curso, as turmas dele aparecem logo abaixo "
+            "(do semestre escolhido). "
             "Marque turmas só se a reserva for para algumas; sem turma marcada = todas as turmas do curso.")
 
     @property
@@ -219,22 +220,25 @@ class RegraExcecaoForm(forms.ModelForm):
 
     @property
     def grupos_cursos(self):
-        """Cursos agrupados por nível (uma coluna por nível), cada um com as suas turmas logo abaixo."""
+        """Cursos por turno (uma coluna por turno) e, dentro dele, por modalidade; cada curso com as
+        suas turmas logo abaixo."""
         turmas = {}
         for w in self["turmas"].subwidgets:
             t = self._instancia(w)
             if t is not None:
                 turmas.setdefault(t.curso_id, []).append({"w": w, "nome": str(t)})
-        grupos = {n: [] for n in Nivel}
+        por_turno = {tc: {n: [] for n in Nivel} for tc in TurnoCurso}
         for w in self["cursos"].subwidgets:
             c = self._instancia(w)
             if c is not None:
-                grupos.setdefault(c.nivel, []).append({
-                    "w": w, "id": c.id, "sigla": c.sigla, "nome": c.nome,
-                    "turno": c.get_turno_display().split(" (")[0], "turmas": turmas.get(c.id, []),
-                })
-        return [{"titulo": Nivel(n).label, "cursos": sorted(i, key=lambda x: x["nome"])}
-                for n, i in grupos.items() if i]
+                por_turno.setdefault(c.turno, {}).setdefault(c.nivel, []).append(
+                    {"w": w, "id": c.id, "sigla": c.sigla, "nome": c.nome, "turmas": turmas.get(c.id, [])})
+        return [
+            {"titulo": TurnoCurso(tc).label,
+             "modalidades": [{"titulo": Nivel(n).label, "cursos": sorted(cs, key=lambda x: x["nome"])}
+                             for n, cs in niveis.items() if cs]}
+            for tc, niveis in por_turno.items() if any(niveis.values())
+        ]
 
     def clean(self):
         dados = super().clean()
