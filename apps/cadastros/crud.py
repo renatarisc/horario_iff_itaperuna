@@ -102,14 +102,19 @@ class SemestreForm(forms.ModelForm):
 
 class UsuarioForm(forms.ModelForm):
     senha = forms.CharField(
-        label="Senha", required=False, widget=forms.PasswordInput(render_value=False),
+        label="Senha", required=False,
+        # "new-password": o navegador não preenche com a senha salva de quem está usando o sistema.
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}),
         help_text="Obrigatória ao criar. Ao editar, deixe vazio para manter a senha atual (mínimo 10 caracteres).",
     )
 
     class Meta:
         model = Usuario
         fields = ["username", "first_name", "last_name", "email", "groups", "cursos_coordenados", "is_active"]
-        widgets = {"groups": forms.CheckboxSelectMultiple, "cursos_coordenados": forms.CheckboxSelectMultiple}
+        widgets = {"groups": forms.CheckboxSelectMultiple, "cursos_coordenados": forms.CheckboxSelectMultiple,
+                   # cadastro de outra pessoa: sem o preenchimento automático do login de quem está usando
+                   "username": forms.TextInput(attrs={"autocomplete": "off"}),
+                   "email": forms.EmailInput(attrs={"autocomplete": "off"})}
         labels = {"groups": "Grupos de acesso", "is_active": "Ativo"}
 
     def __init__(self, *args, **kwargs):
