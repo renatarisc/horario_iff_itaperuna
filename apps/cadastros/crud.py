@@ -40,6 +40,15 @@ class Cadastro:
     # Filtro que liga o registro ao semestre (ex.: "semestre", "turma__semestre"). Quando definido,
     # a lista abre mostrando só o semestre ativo; o filtro permite ver outro semestre ou todos.
     por_semestre: str | None = None
+    # Caminho até o curso (ex.: "curso", "turma__curso"): a Coordenação só vê e altera os seus cursos.
+    por_curso: str | None = None
+
+    def limitar(self, qs, user):
+        """Restringe a consulta aos cursos do coordenador (sem efeito para os demais usuários)."""
+        cursos = getattr(user, "cursos_limitados", None)
+        if self.por_curso and cursos is not None:
+            qs = qs.filter(**{f"{self.por_curso}__in": cursos})
+        return qs
 
     @property
     def meta(self):
@@ -99,13 +108,23 @@ class UsuarioForm(forms.ModelForm):
 
     class Meta:
         model = Usuario
-        fields = ["username", "first_name", "last_name", "email", "groups", "is_active"]
-        widgets = {"groups": forms.CheckboxSelectMultiple}
+        fields = ["username", "first_name", "last_name", "email", "groups", "cursos_coordenados", "is_active"]
+        widgets = {"groups": forms.CheckboxSelectMultiple, "cursos_coordenados": forms.CheckboxSelectMultiple}
         labels = {"groups": "Grupos de acesso", "is_active": "Ativo"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["groups"].queryset = Group.objects.order_by("name")
+        self.fields["cursos_coordenados"].queryset = Curso.objects.order_by("sigla")
+        self.fields["cursos_coordenados"].label_from_instance = lambda c: f"{c.sigla} – {c.nome}"
+
+    def clean(self):
+        dados = super().clean()
+        from apps.contas.grupos import COORDENACAO, DIRECAO
+        nomes = {g.name for g in dados.get("groups") or []}
+        if COORDENACAO in nomes and DIRECAO not in nomes and not dados.get("cursos_coordenados"):
+            self.add_error("cursos_coordenados", "Escolha os cursos que este usuário coordena.")
+        return dados
 
     def clean_senha(self):
         senha = self.cleaned_data.get("senha")
@@ -445,7 +464,7 @@ CADASTROS = [
              colunas=[("Turma", "__str__"), ("Semestre", "semestre"), ("Curso", "curso"), ("Ano/período", "etapa"),
                       ("Sala", "sala"), ("Almoço", "almoco")],
              busca=["codigo", "sala", "curso__sigla", "curso__nome"], filtros=["semestre", "curso"],
-             select_related=["curso", "semestre"], por_semestre="semestre"),
+             select_related=["curso", "semestre"], por_semestre="semestre", por_curso="curso"),
     Cadastro("areas", AreaConhecimento, "Organização", campos=["nome"],
              colunas=[("Nome", "nome")], busca=["nome"]),
     # ---- Matrizes
@@ -453,7 +472,7 @@ CADASTROS = [
              colunas=[("Curso", "curso"), ("Ano", "ano"), ("Forma de oferta", "forma_oferta"), ("Regime", "regime"),
                       ("Séries/períodos", "quantidade_series"), ("Hora/aula (min)", "minutos_hora_aula")],
              busca=["curso__nome", "curso__sigla"], filtros=["curso", "forma_oferta", "regime"],
-             select_related=["curso"], detalhe_url="cadastros:matriz_detalhe",
+             select_related=["curso"], detalhe_url="cadastros:matriz_detalhe", por_curso="curso",
              descricao="Componentes curriculares por série, núcleos e totais de carga horária."),
     Cadastro("disciplinas", Disciplina, "Matrizes curriculares",
              campos=["curso", "matriz", "etapa", "nome", "sigla", "nucleo", "aulas_semanais", "area", "laboratorio",
@@ -463,7 +482,7 @@ CADASTROS = [
                       ("Área", "area"), ("Laboratório", lambda o: o.laboratorio.sigla if o.laboratorio else "")],
              busca=["nome", "sigla", "curso__sigla", "curso__nome"],
              filtros=["curso", "matriz", "etapa", "nucleo", "area"],
-             select_related=["curso", "area", "laboratorio"],
+             select_related=["curso", "area", "laboratorio"], por_curso="curso",
              descricao="Componentes curriculares (disciplinas) das matrizes."),
     # ---- Docentes
     Cadastro("professores", Professor, "Docentes",
@@ -496,7 +515,7 @@ CADASTROS = [
              busca=["disciplina__nome", "professor__nome", "turma__codigo"],
              filtros=["turma__semestre", "turma__curso", "professor"],
              select_related=["turma__curso", "turma__semestre", "disciplina__laboratorio", "professor", "laboratorio"],
-             por_semestre="turma__semestre",
+             por_semestre="turma__semestre", por_curso="turma__curso",
              descricao="Alocação: qual docente ministra cada disciplina em cada turma e em qual laboratório."),
     Cadastro("preferencias-turno", PreferenciaTurno, "Docentes",
              campos=["professor", "semestre", "dia", "turno"],
@@ -539,8 +558,26 @@ CADASTROS = [
     Cadastro("usuarios", Usuario, "Acesso", form_class=UsuarioForm,
              colunas=[("Usuário", "username"), ("Nome", "get_full_name"), ("E-mail", "email"),
                       ("Grupos", lambda o: ", ".join(g.name for g in o.groups.all())),
+                      ("Cursos que coordena", lambda o: ", ".join(c.sigla for c in o.cursos_coordenados.all())),
                       ("Ativo", lambda o: _sim(o.is_active))],
              busca=["username", "first_name", "last_name", "email"], filtros=["is_active", "groups"]),
 ]
 
 POR_SLUG = {c.slug: c for c in CADASTROS}
+
+# Campos de escolha que a Coordenação só vê dos seus cursos: modelo -> caminho até o curso.
+_CAMINHO_CURSO = {Curso: "pk", Turma: "curso", Disciplina: "curso", MatrizCurricular: "curso"}
+
+
+def limitar_formulario(form, user):
+    """Deixa nas listas de escolha do formulário só os cursos (e turmas, disciplinas, matrizes) do coordenador.
+    Uma escolha fora da lista é recusada na validação."""
+    cursos = getattr(user, "cursos_limitados", None)
+    if cursos is None:
+        return form
+    for campo in form.fields.values():
+        qs = getattr(campo, "queryset", None)
+        caminho = _CAMINHO_CURSO.get(getattr(qs, "model", None))
+        if caminho:
+            campo.queryset = qs.filter(**{f"{caminho}__in": cursos})
+    return form

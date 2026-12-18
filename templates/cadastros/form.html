@@ -179,4 +179,20 @@
 })();
 </script>
 {% endif %}
+{% if cad.slug == "usuarios" %}
+<script>
+  // "Cursos que coordena" só aparece quando o grupo Coordenação está marcado.
+  (function () {
+    var lista = document.getElementById("id_cursos_coordenados");
+    if (!lista) return;
+    var bloco = lista.closest(".campo");
+    var coord = Array.from(document.querySelectorAll('input[name="groups"]'))
+      .find(function (c) { return c.closest("label").textContent.trim() === "Coordenação"; });
+    if (!coord) return;
+    function atualizar() { bloco.hidden = !coord.checked; }
+    coord.addEventListener("change", atualizar);
+    atualizar();
+  })();
+</script>
+{% endif %}
 {% endblock %}

@@ -8,8 +8,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 
-from ..crud import CADASTROS, POR_SLUG
-from ..models import SemestreLetivo
+from ..crud import CADASTROS, POR_SLUG, limitar_formulario
+from ..models import Curso, SemestreLetivo
 
 
 def _valor(obj, acessor):
@@ -55,6 +55,10 @@ class _Base(View):
     def url_lista(self):
         return reverse("cadastros:lista", args=[self.cad.slug])
 
+    def consulta(self):
+        """Registros que o usuário pode ver/alterar (a Coordenação só os dos seus cursos)."""
+        return self.cad.limitar(self.cad.model.objects.all(), self.request.user)
+
 
 class IndiceCadastrosView(View):
     def get(self, request):
@@ -93,7 +97,11 @@ class ListaView(_Base):
             rotulo = " › ".join(str(n) for n in ([campo.verbose_name] if len(caminho) == 1 else
                                 [self.cad.model._meta.get_field(caminho[0]).verbose_name, campo.verbose_name]))
             if campo.is_relation:
-                escolhas = [(str(o.pk), str(o)) for o in campo.related_model.objects.all()[:300]]
+                relacionados = campo.related_model.objects.all()
+                cursos = self.request.user.cursos_limitados if self.cad.por_curso else None
+                if campo.related_model is Curso and cursos is not None:
+                    relacionados = relacionados.filter(pk__in=cursos)
+                escolhas = [(str(o.pk), str(o)) for o in relacionados[:300]]
             elif campo.choices:
                 escolhas = [(str(k), v) for k, v in campo.flatchoices]
             elif campo.get_internal_type() == "BooleanField":
@@ -125,7 +133,7 @@ class ListaView(_Base):
 
     def get(self, request, slug):
         self.semestre_ativo = SemestreLetivo.atual() if self.cad.por_semestre else None
-        qs = self.cad.model.objects.all()
+        qs = self.consulta()
         if self.cad.select_related:
             qs = qs.select_related(*self.cad.select_related)
         busca = request.GET.get("q", "").strip()
@@ -153,8 +161,11 @@ class FormularioView(_Base):
 
     def _objeto(self):
         if "pk" in self.kwargs:
-            return get_object_or_404(self.cad.model, pk=self.kwargs["pk"])
+            return get_object_or_404(self.consulta(), pk=self.kwargs["pk"])
         return None
+
+    def _form(self, *args, **kwargs):
+        return limitar_formulario(self.cad.get_form_class()(*args, **kwargs), self.request.user)
 
     def _render(self, form, obj):
         return render(request=self.request, template_name="cadastros/form.html",
@@ -164,11 +175,11 @@ class FormularioView(_Base):
         obj = self._objeto()
         Form = self.cad.get_form_class()
         initial = {k: v for k, v in request.GET.items() if k in Form.base_fields}
-        return self._render(Form(instance=obj, initial=initial), obj)
+        return self._render(self._form(instance=obj, initial=initial), obj)
 
     def post(self, request, slug, pk=None):
         obj = self._objeto()
-        form = self.cad.get_form_class()(request.POST, instance=obj)
+        form = self._form(request.POST, instance=obj)
         if not form.is_valid():
             return self._render(form, obj)
         salvo = form.save()
@@ -184,11 +195,11 @@ class ExcluirView(_Base):
     acao = "delete"
 
     def get(self, request, slug, pk):
-        obj = get_object_or_404(self.cad.model, pk=pk)
+        obj = get_object_or_404(self.consulta(), pk=pk)
         return render(request, "cadastros/excluir.html", self.ctx(obj=obj))
 
     def post(self, request, slug, pk):
-        obj = get_object_or_404(self.cad.model, pk=pk)
+        obj = get_object_or_404(self.consulta(), pk=pk)
         try:
             obj.delete()
         except (ProtectedError, RestrictedError) as exc:

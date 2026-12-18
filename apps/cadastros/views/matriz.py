@@ -8,13 +8,20 @@ from django.views import View
 from ..models import Disciplina, MatrizCurricular
 
 
+def _matrizes(user):
+    """Matrizes que o usuário pode ver/alterar (a Coordenação só as dos seus cursos)."""
+    qs = MatrizCurricular.objects.select_related("curso")
+    cursos = getattr(user, "cursos_limitados", None)
+    return qs if cursos is None else qs.filter(curso__in=cursos)
+
+
 class MatrizDetalheView(View):
     """Matriz curricular: componentes por série/período com carga horária e os totais."""
 
     def get(self, request, pk):
         if not request.user.has_perm("cadastros.view_matrizcurricular"):
             raise PermissionDenied
-        matriz = get_object_or_404(MatrizCurricular.objects.select_related("curso"), pk=pk)
+        matriz = get_object_or_404(_matrizes(request.user), pk=pk)
         return render(request, "cadastros/matriz_detalhe.html", {
             "matriz": matriz,
             "quadro": matriz.quadro(),
@@ -43,7 +50,7 @@ class MatrizComponentesView(View):
         for acao in ("add", "change", "delete"):
             if not request.user.has_perm(f"cadastros.{acao}_disciplina"):
                 raise PermissionDenied
-        self.matriz = get_object_or_404(MatrizCurricular.objects.select_related("curso"), pk=pk)
+        self.matriz = get_object_or_404(_matrizes(request.user), pk=pk)
         self.Formset = forms.modelformset_factory(Disciplina, form=ComponenteForm, extra=5, can_delete=True)
         return super().dispatch(request, pk)
 

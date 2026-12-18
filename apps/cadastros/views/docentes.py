@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from ..choices import MAX_HORAS_ORIENTACAO
-from ..models import AtividadeEnsino, Professor, SemestreLetivo
+from ..models import AtividadeEnsino, Atribuicao, Professor, SemestreLetivo
 from ..services.alocacao_docentes import alocar_docentes
 
 
@@ -78,7 +78,11 @@ class AlocarDocentesView(View):
         semestre = SemestreLetivo.atual()
         if semestre is None:
             raise Http404
-        resultado = alocar_docentes(semestre)
+        pendentes = Atribuicao.objects.filter(turma__semestre=semestre, professor__isnull=True)
+        cursos = request.user.cursos_limitados
+        if cursos is not None:  # Coordenação: só as disciplinas dos seus cursos
+            pendentes = pendentes.filter(turma__curso__in=cursos)
+        resultado = alocar_docentes(semestre, pendentes)
         if not resultado.alocadas and not resultado.nao_alocadas:
             messages.info(request, f"Todas as disciplinas de {semestre} já têm docente.")
         for linha in resultado.linhas():
