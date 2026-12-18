@@ -112,8 +112,8 @@ h2:has(+ .subtitulo-cartao) { margin-bottom: .1rem; }
 .quadro tbody th { width: 105px; white-space: nowrap; font-weight: 500; vertical-align: middle; }
 .quadro tr.intervalo td { background: var(--celula-pausa); text-align: center; vertical-align: middle; color: var(--verde-abas); font-size: .75rem; padding: .1rem; }
 .quadro tr.intervalo th { background: var(--celula-pausa); padding: .1rem .3rem; }
-.quadro tr.almoco td { background: var(--celula-pausa); vertical-align: middle; }
-.quadro tr.almoco th { background: var(--celula-pausa); }
+.quadro tr.almoco td { background: var(--celula-almoco); vertical-align: middle; }
+.quadro tr.almoco th { background: var(--celula-almoco); }
 .quadro tr.almoco td > .discreto { display: block; text-align: center; }
 .quadro td.bloqueado { background: var(--celula-bloqueada); }
 .quadro td.choque { background: #fbe9e7; }
@@ -614,6 +614,7 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   --celula-mesma: var(--creme-2);
   /* Almoço e intervalo (pausas da grade). */
   --celula-pausa: #E5E7E6; --celula-pausa-hover: #D8DBD6;
+  --celula-almoco: #D2D5CF; --celula-almoco-hover: #C4C8C0;
 }
 .quadro.manual td.bloqueado { background: var(--celula-bloqueada); vertical-align: middle; }
 .quadro.manual td.bloqueado .discreto { color: var(--celula-bloqueada-texto); }
@@ -640,13 +641,13 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .quadro.manual td.alvo.indisponivel { background: var(--celula-indisponivel); box-shadow: inset 0 0 0 1px #D5D8D2; cursor: copy; }
 .quadro.manual td.alvo.indisponivel:hover { background: #E4E6E1; box-shadow: inset 0 0 0 2px #9AA19A; }
 .quadro.manual td.alvo.indisponivel .manual-alvo { color: #7d857e; }
-/* Linha do almoço: com disciplina escolhida, mantém o cinza de pausa; a situação aparece só na borda (verde = liberada, cinza = fora da disponibilidade). */
-.quadro.manual tr.almoco td.alvo, .quadro.manual tr.almoco td.indisponivel, .quadro.manual tr.almoco td.alvo.indisponivel { background: var(--celula-pausa); }
+/* Linha do almoço: com disciplina escolhida, mantém o cinza do almoço; a situação aparece só na borda (verde = liberada, cinza = fora da disponibilidade). */
+.quadro.manual tr.almoco td.alvo, .quadro.manual tr.almoco td.indisponivel, .quadro.manual tr.almoco td.alvo.indisponivel { background: var(--celula-almoco); }
 .quadro.manual tr.almoco td.alvo { box-shadow: inset 0 0 0 2px var(--celula-liberada-borda); }
-.quadro.manual tr.almoco td.alvo:hover { background: var(--celula-pausa-hover); box-shadow: inset 0 0 0 2px var(--menta-texto); }
+.quadro.manual tr.almoco td.alvo:hover { background: var(--celula-almoco-hover); box-shadow: inset 0 0 0 2px var(--menta-texto); }
 .quadro.manual tr.almoco td.alvo.indisponivel { box-shadow: inset 0 0 0 1px #B9BDB5; }
-.quadro.manual tr.almoco td.alvo.indisponivel:hover { background: var(--celula-pausa-hover); box-shadow: inset 0 0 0 2px #9AA19A; }
-.quadro.manual tr.almoco td.docente-ocupado { background: repeating-linear-gradient(135deg, var(--celula-pausa) 0 5px, #C9CDC6 5px 8px); }
+.quadro.manual tr.almoco td.alvo.indisponivel:hover { background: var(--celula-almoco-hover); box-shadow: inset 0 0 0 2px #9AA19A; }
+.quadro.manual tr.almoco td.docente-ocupado { background: repeating-linear-gradient(135deg, var(--celula-almoco) 0 5px, #C9CDC6 5px 8px); }
 /* Barra de ações da grade manual: ações à esquerda, ajuda sobre critérios à direita */
 .manual-acoes-topo { display: flex; justify-content: space-between; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin: .25rem 0 1rem; }
 .manual-acoes-topo .acoes { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: 0; }
