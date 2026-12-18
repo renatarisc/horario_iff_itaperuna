@@ -416,7 +416,7 @@ class BloqueioPorCursoTelaTest(TestCase):
     def test_incluir_bloqueio_por_curso(self):
         self.client.force_login(self.diretor)
         url = reverse("cadastros:novo", args=["regras-excecao"])
-        self.assertContains(self.client.get(url), "Bloqueio de aulas por curso")
+        self.assertContains(self.client.get(url), "Bloqueio de aulas personalizável")
         tempos = list(HorarioAula.objects.filter(turno="T", ordem__in=[5, 6]).values_list("pk", flat=True))
         dados = {"tipo": RegraExcecao.Tipo.BLOQUEIO_CURSO, "descricao": "Clube de Leitura",
                  "dia": DiaSemana.QUINTA, "horarios": tempos, "ativa": "on"}

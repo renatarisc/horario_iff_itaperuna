@@ -441,7 +441,7 @@ CADASTROS = [
                       ("Ativa", lambda o: _sim(o.ativa))],
              busca=["descricao", "professor__nome"], filtros=["tipo", "semestre", "ativa"],
              select_related=["semestre"],
-             descricao="Bloqueios (gerais, por curso, de turma...), indisponibilidades e aulas fixadas."),
+             descricao="Bloqueios (gerais, personalizáveis, de turma...), indisponibilidades e aulas fixadas."),
     # ---- Acesso
     Cadastro("usuarios", Usuario, "Acesso", form_class=UsuarioForm,
              colunas=[("Usuário", "username"), ("Nome", "get_full_name"), ("E-mail", "email"),
