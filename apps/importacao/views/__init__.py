@@ -1,3 +1,3 @@
-from .importar import ImportarView
+from .importar import ImportarView, ModeloPlanilhaView, TodosModelosView
 
-__all__ = ["ImportarView"]
+__all__ = ["ImportarView", "ModeloPlanilhaView", "TodosModelosView"]

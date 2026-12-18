@@ -785,3 +785,7 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .grupos-tabela input[type=text] { width: 12rem; }
 .grupos-tabela select { min-width: 18rem; }
 .opcional { font-weight: 400; color: var(--suave); font-size: .9em; }
+
+/* Importação: botão do modelo abaixo da instrução de cada planilha */
+.lista-importadores li { margin-bottom: .8rem; }
+.lista-importadores li > div { margin-top: .35rem; }

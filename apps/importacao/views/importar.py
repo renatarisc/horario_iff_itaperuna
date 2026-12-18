@@ -8,7 +8,10 @@ from apps.cadastros.models import SemestreLetivo
 from apps.core.mixins import DirecaoRequiredMixin
 
 from ..forms import ImportacaoForm
+from django.http import Http404, HttpResponse
+
 from ..importadores import IMPORTADORES
+from ..modelos import modelo, nome_arquivo, todos_os_modelos
 from ..models import ImportacaoRealizada
 from ..servico import importar
 
@@ -34,8 +37,8 @@ class ImportarView(DirecaoRequiredMixin, View):
             "form": form, "relatorio": relatorio, "pendente": pendente,
             # Dicionários, não as classes: o template "chamaria" uma classe ao acessá-la.
             "importadores": [
-                {"titulo": c.titulo, "descricao": c.descricao, "colunas": c.colunas_descritas()}
-                for c in IMPORTADORES.values()
+                {"chave": chave, "titulo": c.titulo, "descricao": c.descricao, "colunas": c.colunas_descritas()}
+                for chave, c in IMPORTADORES.items()
             ],
         })
 
@@ -78,3 +81,26 @@ class ImportarView(DirecaoRequiredMixin, View):
         titulo = IMPORTADORES[dados["tipo"]].titulo
         messages.success(request, f"Importação concluída: {titulo} (planilha “{dados['nome']}”).")
         return redirect("importacao:importar")
+
+
+class ModeloPlanilhaView(DirecaoRequiredMixin, View):
+    """Planilha vazia, só com o cabeçalho, de um tipo de importação."""
+
+    def get(self, request, chave):
+        if chave not in IMPORTADORES:
+            raise Http404("Tipo de planilha desconhecido.")
+        resp = HttpResponse(modelo(chave), content_type=XLSX)
+        resp["Content-Disposition"] = f'attachment; filename="{nome_arquivo(chave)}"'
+        return resp
+
+
+class TodosModelosView(DirecaoRequiredMixin, View):
+    """Todos os modelos de planilha num .zip (um .xlsx por tipo, na ordem recomendada)."""
+
+    def get(self, request):
+        resp = HttpResponse(todos_os_modelos(), content_type="application/zip")
+        resp["Content-Disposition"] = 'attachment; filename="modelos-de-planilhas.zip"'
+        return resp
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

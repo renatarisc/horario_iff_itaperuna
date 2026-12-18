@@ -70,11 +70,14 @@
   </div>
   <div class="cartao">
     <h2>Ordem recomendada</h2>
-    <ol>
+    <div class="acoes"><a class="botao secundario" href="{% url 'importacao:modelos' %}">Baixar todos os modelos (.zip)</a></div>
+    <p class="ajuda">Modelos = planilhas vazias, só com o cabeçalho. Colunas em amarelo são obrigatórias; em verde claro, opcionais.</p>
+    <ol class="lista-importadores">
     {% for imp in importadores %}
       <li><strong>{{ imp.titulo }}</strong><br><span class="ajuda">{{ imp.descricao }}<br>Colunas:
         {% for nome, obrigatoria in imp.colunas %}{% if obrigatoria %}<strong>{{ nome }}</strong>{% else %}{{ nome }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
-        (em negrito = obrigatórias)</span></li>
+        (em negrito = obrigatórias)</span>
+        <div><a class="botao secundario pequeno" href="{% url 'importacao:modelo' imp.chave %}">Baixar modelo (.xlsx)</a></div></li>
     {% endfor %}
     </ol>
   </div>
