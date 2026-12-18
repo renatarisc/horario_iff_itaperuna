@@ -113,6 +113,8 @@ h2:has(+ .subtitulo-cartao) { margin-bottom: .1rem; }
 .quadro tr.intervalo td { background: var(--amarelo-claro); text-align: center; vertical-align: middle; color: var(--verde-abas); font-size: .75rem; padding: .1rem; }
 .quadro tr.intervalo th { background: var(--amarelo-claro); padding: .1rem .3rem; }
 .quadro tr.almoco td { background: var(--amarelo-claro); vertical-align: middle; }
+.quadro tr.almoco th { background: var(--amarelo-claro); }
+.quadro tr.almoco td > .discreto { display: block; text-align: center; }
 .quadro td.bloqueado { background: var(--celula-bloqueada); }
 .quadro td.choque { background: #fbe9e7; }
 .quadro td.bloqueado { vertical-align: middle; }
