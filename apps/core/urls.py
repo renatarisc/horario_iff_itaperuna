@@ -9,5 +9,6 @@ urlpatterns = [
     path("", views.InicioView.as_view(), name="inicio"),
     path("semestre/<int:pk>/ativar/", views.TrocarSemestreView.as_view(), name="trocar_semestre"),
     path("atualizar-sistema/", views.AtualizarSistemaView.as_view(), name="atualizar_sistema"),
+    path("copia-do-banco/", views.BaixarBancoView.as_view(), name="baixar_banco"),
     path("ajuda/", TemplateView.as_view(template_name="core/ajuda.html"), name="ajuda"),
 ]

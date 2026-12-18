@@ -1,7 +1,12 @@
+import sqlite3
+import tempfile
+from pathlib import Path
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
-from django.http import Http404
+from django.http import Http404, HttpResponse
+from django.utils import timezone
 from django.shortcuts import redirect
 from django.views import View
 from django.views.generic import TemplateView
@@ -29,10 +34,12 @@ class InicioView(TemplateView):
             ctx["grade_vigente"] = GradeHorario.vigente(semestre)
         professor = getattr(self.request.user, "professor", None)
         ctx["professor"] = professor
-        # No computador de casa o código já é o da pasta: o botão de atualizar é só do servidor.
-        if self.request.user.is_superuser and not settings.DEBUG:
-            ctx["pode_atualizar"] = True
-            ctx["versao"] = atualizacao.versao()
+        if self.request.user.is_superuser:
+            ctx["pode_baixar_banco"] = _banco_sqlite() is not None
+            # No computador de casa o código já é o da pasta: o botão de atualizar é só do servidor.
+            if not settings.DEBUG:
+                ctx["pode_atualizar"] = True
+                ctx["versao"] = atualizacao.versao()
         return ctx
 
 
@@ -58,3 +65,35 @@ class AtualizarSistemaView(UserPassesTestMixin, View):
             else:
                 messages.success(request, f"Versão {versao} baixada. Falta recarregar o site na aba Web do PythonAnywhere.")
         return redirect("core:inicio")
+
+
+def _banco_sqlite():
+    """Caminho do banco SQLite em uso, ou None se o banco for outro (ex.: PostgreSQL)."""
+    banco = settings.DATABASES["default"]
+    return Path(banco["NAME"]) if banco["ENGINE"].endswith("sqlite3") else None
+
+
+class BaixarBancoView(UserPassesTestMixin, View):
+    """Cópia do banco de dados para guardar como backup (só administrador). Feita pelo próprio SQLite,
+    sai inteira mesmo com o sistema em uso."""
+
+    def test_func(self):
+        return self.request.user.is_superuser
+
+    def get(self, request):
+        origem = _banco_sqlite()
+        if origem is None:
+            raise Http404("Cópia disponível só para banco SQLite.")
+        with tempfile.TemporaryDirectory() as pasta:
+            copia = Path(pasta) / "copia.sqlite3"
+            de, para = sqlite3.connect(origem), sqlite3.connect(copia)
+            try:
+                de.backup(para)
+            finally:
+                de.close()
+                para.close()
+            conteudo = copia.read_bytes()
+        nome = f"teacher-clock-banco-{timezone.localtime():%Y-%m-%d-%Hh%M}.sqlite3"
+        resp = HttpResponse(conteudo, content_type="application/octet-stream")
+        resp["Content-Disposition"] = f'attachment; filename="{nome}"'
+        return resp

@@ -59,3 +59,43 @@ class AtualizarSistemaTest(TestCase):
         with override_settings(DEBUG=True):
             self.assertNotContains(self.client.get(reverse("core:inicio")), "Atualizar sistema")
             self.assertEqual(self.client.post(reverse("core:atualizar_sistema")).status_code, 404)
+
+
+class BaixarBancoTest(TestCase):
+    """Botão "Baixar cópia do banco" (só administrador)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.admin = User.objects.create_superuser("admin-copia", password="x")
+        cls.comum = User.objects.create_user("comum-copia", password="x")
+
+    def test_administrador_baixa_copia_sqlite(self):
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "banco.sqlite3"
+            con = sqlite3.connect(origem)
+            con.execute("create table t (x int)")
+            con.execute("insert into t values (42)")
+            con.commit()
+            con.close()
+            bancos = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": str(origem)}}
+            self.client.force_login(self.admin)
+            self.assertContains(self.client.get(reverse("core:inicio")), "Baixar cópia do banco")
+            with mock.patch("apps.core.views.inicio.settings.DATABASES", bancos):
+                resp = self.client.get(reverse("core:baixar_banco"))
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn("teacher-clock-banco-", resp["Content-Disposition"])
+            copia = Path(pasta) / "copia.sqlite3"
+            copia.write_bytes(resp.content)
+            con = sqlite3.connect(copia)
+            self.assertEqual(con.execute("select x from t").fetchone(), (42,))
+            con.close()
+
+    def test_so_administrador(self):
+        self.client.force_login(self.comum)
+        self.assertNotContains(self.client.get(reverse("core:inicio")), "Baixar cópia do banco")
+        self.assertEqual(self.client.get(reverse("core:baixar_banco")).status_code, 403)
