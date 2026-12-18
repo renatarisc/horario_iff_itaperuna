@@ -610,7 +610,7 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   --celula-liberada: #CDE8D2; --celula-liberada-borda: #7FB58A;
   --celula-indisponivel: #F1F2EF; --celula-indisponivel-texto: #9AA19A;
   /* Bloqueios e reservas: cinza escuro, mais forte que o almoço/intervalo e que "fora da disponibilidade". */
-  --celula-bloqueada: #A9AEA6; --celula-bloqueada-texto: #1E2A21;
+  --celula-bloqueada: #BABFB6; --celula-bloqueada-texto: #1E2A21;
   --celula-mesma: var(--creme-2);
   /* Almoço e intervalo (pausas da grade). */
   --celula-almoco: #D2D5CF; --celula-almoco-hover: #C4C8C0;
@@ -627,7 +627,7 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .amostra.alvo { background: var(--celula-liberada); border-color: var(--celula-liberada-borda) !important; }
 .amostra.indisponivel { background: var(--celula-indisponivel); }
 .amostra.ocupado { background: repeating-linear-gradient(135deg, #FFFFFF 0 3px, #C9CDC6 3px 5px); }
-.amostra.bloqueado { background: var(--celula-bloqueada); border-color: #8E938B !important; }
+.amostra.bloqueado { background: var(--celula-bloqueada); border-color: #9CA198 !important; }
 .amostra.mesma { background: var(--celula-mesma); }
 .manual-legenda-tela { display: flex; flex-wrap: wrap; gap: .35rem 1rem; list-style: none; padding: 0; margin: .5rem 0 0; font-size: .8rem; color: var(--suave); }
 .manual-legenda-tela li { display: flex; align-items: center; gap: .35rem; }
