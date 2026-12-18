@@ -76,7 +76,7 @@
       g.hidden = !g.querySelector(".escolha-opcao:not([hidden])");
     });
     aviso.textContent = !cursos.size ? "Marque um curso para ver as turmas."
-      : !semestre.value ? "Escolha o semestre para ver as turmas (sem semestre, o bloqueio vale para todas as turmas dos cursos)."
+      : !semestre.value ? "Escolha o semestre para ver as turmas (sem semestre, a reserva vale para todas as turmas dos cursos)."
       : !visiveis ? "Nenhuma turma dos cursos marcados neste semestre."
       : "";
     aviso.hidden = !aviso.textContent;

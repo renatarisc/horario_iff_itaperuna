@@ -43,7 +43,7 @@ def _bloqueios_gerais(semestre) -> dict[tuple[int, int], str]:
 
 
 def _bloqueios_turma(semestre, turma) -> dict[tuple[int, int], str]:
-    """Bloqueios da turma: regras "turma sem aula" e "bloqueio personalizável" que atinge a turma."""
+    """Bloqueios da turma: regras "turma sem aula" e "reserva de horário" que atinge a turma."""
     todos = list(HorarioAula.objects.values_list("id", flat=True))
     bloqueios = {}
     T = RegraExcecao.Tipo

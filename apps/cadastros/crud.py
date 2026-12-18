@@ -202,11 +202,11 @@ class RegraExcecaoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["cursos"].queryset = Curso.objects.order_by("sigla")
-        self.fields["cursos"].label = "Cursos com o bloqueio"
+        self.fields["cursos"].label = "Cursos com a reserva"
         self.fields["horarios"].label = "Horários"
         self.fields["turmas"].queryset = Turma.objects.select_related("curso", "semestre")
         self.fields["turmas"].help_text = (
-            "Aparecem as turmas dos cursos marcados, no semestre escolhido. Marque só se o bloqueio for para "
+            "Aparecem as turmas dos cursos marcados, no semestre escolhido. Marque só se a reserva for para "
             "algumas turmas; curso sem turma marcada = todas as turmas do curso.")
 
     @property
@@ -441,7 +441,7 @@ CADASTROS = [
                       ("Ativa", lambda o: _sim(o.ativa))],
              busca=["descricao", "professor__nome"], filtros=["tipo", "semestre", "ativa"],
              select_related=["semestre"],
-             descricao="Bloqueios (gerais, personalizáveis, de turma...), indisponibilidades e aulas fixadas."),
+             descricao="Bloqueios (gerais, de turma...), reservas de horário para cursos/turmas, indisponibilidades e aulas fixadas."),
     # ---- Acesso
     Cadastro("usuarios", Usuario, "Acesso", form_class=UsuarioForm,
              colunas=[("Usuário", "username"), ("Nome", "get_full_name"), ("E-mail", "email"),
