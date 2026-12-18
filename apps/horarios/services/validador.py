@@ -36,7 +36,7 @@ def montar_estado(ctx: Contexto, aulas, ignorar_aula_id=None) -> tuple[Estado, l
     nome_dia = dict(DiaSemana.choices)
     violacoes = []
     for aula in sorted(aulas, key=lambda a: (a.dia, ctx.slots[a.horario_id].ordem, a.id or 0)):
-        if aula.id == ignorar_aula_id:
+        if ignorar_aula_id is not None and aula.id == ignorar_aula_id:
             continue
         d = ctx.demandas.get(aula.atribuicao_id)
         if d is None:
@@ -61,8 +61,13 @@ def _aulas(grade):
 
 
 def validar_grade(grade: GradeHorario) -> list[Violacao]:
-    ctx = carregar_contexto(grade.semestre, grade.premissas_desativadas)
-    estado, violacoes = montar_estado(ctx, _aulas(grade))
+    return validar_aulas(grade.semestre, _aulas(grade), grade.premissas_desativadas)
+
+
+def validar_aulas(semestre, aulas, desativadas=()) -> list[Violacao]:
+    """Valida um conjunto de aulas (salvas ou não) contra todas as regras do semestre."""
+    ctx = carregar_contexto(semestre, desativadas)
+    estado, violacoes = montar_estado(ctx, aulas)
 
     # Todas as aulas semanais de cada atribuição foram alocadas?
     alocadas = Counter(a.demanda.atribuicao_id for a in estado.alocacoes)

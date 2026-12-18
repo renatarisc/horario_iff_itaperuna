@@ -6,13 +6,13 @@ from .geracao import (
     ExcluirSugestoesView, RegraDocenteCriarView, RegraDocenteExcluirView, SugestoesView,
 )
 from .manual import (
-    CopiarParaManualView, GradeManualColocarView, GradeManualEditarView, GradeManualExcluirView, GradeManualLimparTurmaView,
-    GradeManualListaView, GradeManualRemoverView,
+    AtualizarDoManualView, CopiarParaManualView, GradeManualColocarView, GradeManualEditarView, GradeManualExcluirView, GradeManualLimparTurmaView,
+    GradeManualListaView, GradeManualRemoverView, TransformarManualView,
 )
 from .grades import ExcluirGradeView, GradeDetailView, GradeListView, PublicarGradeView
 
 __all__ = [
-    "CopiarParaManualView",
+    "AtualizarDoManualView", "CopiarParaManualView", "TransformarManualView",
     "ExcecaoDistribuicaoCriarView", "ExcecaoDistribuicaoExcluirView", "ExcecaoNoturnoCriarView",
     "ExcecaoNoturnoExcluirView",
     "AlternarFixacaoView", "BaixarGradeView", "ExcluirGradeView", "GerarGradeView", "GradeDetailView",

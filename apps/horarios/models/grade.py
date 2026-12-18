@@ -11,10 +11,21 @@ class GradeHorario(models.Model):
         RASCUNHO = "RAS", "Rascunho"
         PUBLICADO = "PUB", "Publicado"
 
+    class Origem(models.TextChoices):
+        AUTOMATICO = "AUT", "Automático"
+        MANUAL = "MAN", "Manual"
+
     semestre = models.ForeignKey("cadastros.SemestreLetivo", on_delete=models.PROTECT,
                                  related_name="grades")
     nome = models.CharField(max_length=120)
     status = models.CharField(max_length=3, choices=Status.choices, default=Status.RASCUNHO)
+    origem = models.CharField(max_length=3, choices=Origem.choices, default=Origem.AUTOMATICO,
+                              help_text="Automático = gerado pelo sistema; Manual = transformado de um horário manual.")
+    grade_manual = models.ForeignKey(
+        "horarios.GradeManual", on_delete=models.SET_NULL, null=True, blank=True, related_name="horarios",
+        verbose_name="horário manual de origem",
+        help_text="Horário manual de onde as aulas vieram (para atualizar a partir dele).",
+    )
     penalidade = models.IntegerField(
         default=0, help_text="Soma das penalidades das regras desejáveis (quanto menor, melhor)."
     )
@@ -45,7 +56,8 @@ class GradeHorario(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.semestre} – {self.nome} ({self.get_status_display()})"
+        origem = ", manual" if self.do_manual else ""
+        return f"{self.semestre} – {self.nome} ({self.get_status_display()}{origem})"
 
     @property
     def sugestao(self):
@@ -72,6 +84,10 @@ class GradeHorario(models.Model):
         for q in self.quebras:
             grupos.setdefault(q["rotulo"], []).append(q)
         return list(grupos.items())
+
+    @property
+    def do_manual(self):
+        return self.origem == self.Origem.MANUAL
 
     @property
     def publicada(self):

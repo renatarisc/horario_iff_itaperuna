@@ -3,11 +3,15 @@
 {% block ajuda %}grade{% endblock %}
 {% block conteudo %}
 {% if perms.horarios.view_gradehorario and eh_diretor %}<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'horarios:lista' %}"><span class="seta" aria-hidden="true">←</span>Horários</a></div>{% endif %}
-<h1>{{ grade }}</h1>
+<h1>{{ grade.semestre }} – {{ grade.nome }} ({{ grade.get_status_display }}){% if grade.do_manual %} <span class="selo origem-manual">Horário manual</span>{% endif %}</h1>
+{% if grade.do_manual %}<p class="ajuda">Transformado do horário manual {% if grade.grade_manual %}<a href="{% url 'horarios:manual_editar' grade.grade_manual.pk %}">{{ grade.grade_manual.nome }}</a>{% else %}(já excluído){% endif %}: as aulas estão exatamente onde foram colocadas à mão, todas travadas.{% if grade.publicada and grade.grade_manual %} Por estar publicado, não é atualizado a partir do manual: para publicar mudanças, transforme o manual num novo horário.{% endif %}</p>{% endif %}
 <div class="acoes">
   <a class="botao" href="{% url 'relatorios:indice' %}?grade={{ grade.pk }}">Relatórios</a>
   <a class="botao secundario" href="{% url 'horarios:baixar' grade.pk %}">Baixar planilha (.xlsx)</a>
-  {% if perms.horarios.add_gradehorario %}<a class="botao secundario" href="{% url 'horarios:copiar_manual' grade.pk %}">Copiar para horário manual</a>{% endif %}
+  {% if perms.horarios.add_gradehorario and not grade.do_manual %}<a class="botao secundario" href="{% url 'horarios:copiar_manual' grade.pk %}">Copiar para horário manual</a>{% endif %}
+  {% if grade.do_manual and grade.grade_manual and not grade.publicada and perms.horarios.change_gradehorario %}
+    <form method="post" action="{% url 'horarios:atualizar_do_manual' grade.pk %}" data-confirmar="Refazer as aulas deste horário com o conteúdo atual do horário manual “{{ grade.grade_manual.nome }}”? Ajustes feitos aqui (Mover/Travar) serão perdidos.">{% csrf_token %}<button class="botao secundario">Atualizar a partir do manual</button></form>
+  {% endif %}
   {% if perms.horarios.change_gradehorario and not grade.publicada %}
     <form method="post" action="{% url 'horarios:publicar' grade.pk %}">{% csrf_token %}<button class="botao">Publicar</button></form>
   {% endif %}
@@ -19,7 +23,7 @@
   <div class="cartao numero"><strong>{{ total_aulas }}</strong>aulas alocadas</div>
   <div class="cartao numero {% if erros %}ruim{% endif %}"><strong>{{ erros|length }}</strong>violações de regras obrigatórias</div>
   <div class="cartao numero"><strong>{{ total_avisos }}</strong>avisos (regras desejáveis)</div>
-  <div class="cartao numero"><strong>{{ grade.penalidade }}</strong>penalidade na geração <a class="ajuda-link" href="{% url 'core:ajuda' %}#penalidade" title="O que é penalidade?">?</a></div>
+  {% if not grade.do_manual %}<div class="cartao numero"><strong>{{ grade.penalidade }}</strong>penalidade na geração <a class="ajuda-link" href="{% url 'core:ajuda' %}#penalidade" title="O que é penalidade?">?</a></div>{% endif %}
 </div>
 {% if conferencia_afrouxadas %}
 <div class="cartao cartao-sugestao">
@@ -72,5 +76,5 @@
   <ul class="lista aviso">{% for v, url in avisos %}<li>{% if url %}<a class="item-problema" href="{{ url }}" title="Abrir o horário com o problema destacado">{{ v.mensagem }}</a>{% else %}{{ v.mensagem }}{% endif %}</li>{% empty %}<li>Nenhum aviso deste tipo.</li>{% endfor %}</ul>
 </div>
 {% endif %}
-{% if grade.log_geracao %}<details class="cartao"><summary>Relatório da geração</summary><pre>{{ grade.log_geracao }}</pre></details>{% endif %}
+{% if grade.log_geracao %}<details class="cartao"><summary>{% if grade.do_manual %}Registro da transformação{% else %}Relatório da geração{% endif %}</summary><pre>{{ grade.log_geracao }}</pre></details>{% endif %}
 {% endblock %}

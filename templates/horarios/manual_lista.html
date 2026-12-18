@@ -5,7 +5,8 @@
 <h1>Horários manuais</h1>
 <p class="ajuda">{{ semestre }} · Monte à mão, numa grade semanal, as aulas que devem ficar em lugares definidos.
   Depois, em <strong>Gerar horário</strong>, escolha o horário manual em “Usar horário manual”: essas aulas ficam travadas e o
-  sistema só completa o que falta.</p>
+  sistema só completa o que falta. Ou use <strong>Transformar em horário</strong> para que o horário manual, como está,
+  vire um horário que sai nos relatórios e pode ser publicado.</p>
 
 <section class="cartao">
   <h2>Novo horário manual</h2>
@@ -28,6 +29,7 @@
       <td class="acoes-linha">
         <a class="botao pequeno" href="{% url 'horarios:manual_editar' g.pk %}">Montar</a>
         <a class="botao secundario pequeno" href="{% url 'horarios:gerar' %}?grade_manual={{ g.pk }}">Gerar horário a partir deste</a>
+        <a class="botao secundario pequeno" href="{% url 'horarios:manual_transformar' g.pk %}">Transformar em horário</a>
         <form method="post" action="{% url 'horarios:manual_excluir' g.pk %}" class="inline"
               data-confirmar="Excluir o horário manual “{{ g.nome }}” e todas as suas aulas?">{% csrf_token %}
           <button class="botao secundario perigo pequeno">Excluir</button>

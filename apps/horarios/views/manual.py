@@ -180,3 +180,56 @@ class GradeManualExcluirView(PermissionRequiredMixin, View):
         grade.delete()
         messages.success(request, f"Horário manual '{nome}' excluído.")
         return redirect("horarios:manual_lista")
+
+
+class TransformarManualView(PermissionRequiredMixin, View):
+    """Confere o horário manual e o transforma num horário (que pode ser publicado e sai nos relatórios)."""
+
+    permission_required = PERMISSAO
+
+    def _tela(self, request, manual, nome, erro=""):
+        from ..services.manual_para_horario import conferir
+
+        return render(request, "horarios/manual_transformar.html", {
+            "manual": manual, "conf": conferir(manual), "nome": nome, "erro": erro,
+            "horarios": manual.horarios.all(),
+        })
+
+    def get(self, request, pk):
+        manual = get_object_or_404(GradeManual, pk=pk)
+        return self._tela(request, manual, manual.nome)
+
+    def post(self, request, pk):
+        from ..services.manual_para_horario import transformar
+
+        manual = get_object_or_404(GradeManual, pk=pk)
+        nome = request.POST.get("nome", "").strip()[:120]
+        if not nome:
+            return self._tela(request, manual, nome, "Informe o nome do horário.")
+        grade, conf = transformar(manual, nome, request.user)
+        texto = f"Horário '{grade.nome}' criado a partir do manual com {len(conf.aulas)} aula(s)."
+        if conf.completo:
+            messages.success(request, texto + " Confira e publique quando quiser.")
+        else:
+            messages.warning(request, texto + " Há pendências (veja o registro abaixo); publique só depois de conferir.")
+        return redirect("horarios:detalhe", pk=grade.pk)
+
+
+class AtualizarDoManualView(PermissionRequiredMixin, View):
+    """Refaz as aulas de um horário de origem manual com o conteúdo atual do horário manual."""
+
+    permission_required = "horarios.change_gradehorario"
+
+    def post(self, request, pk):
+        from ..services.manual_para_horario import NaoPodeAtualizar, atualizar
+
+        grade = get_object_or_404(GradeHorario, pk=pk)
+        try:
+            conf = atualizar(grade)
+        except NaoPodeAtualizar as e:
+            messages.error(request, str(e))
+        else:
+            texto = f"Horário atualizado a partir de '{grade.grade_manual.nome}': {len(conf.aulas)} aula(s)."
+            (messages.success if conf.completo else messages.warning)(
+                request, texto if conf.completo else texto + " Há pendências (veja o registro abaixo).")
+        return redirect("horarios:detalhe", pk=grade.pk)

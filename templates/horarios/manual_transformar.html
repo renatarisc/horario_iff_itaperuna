@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block titulo %}Transformar em horário · {{ manual.nome }}{% endblock %}
+{% block ajuda %}grade-manual{% endblock %}
+{% block conteudo %}
+<div class="acoes nao-imprimir"><a class="botao-voltar" href="{% url 'horarios:manual_editar' manual.pk %}"><span class="seta" aria-hidden="true">←</span>{{ manual.nome }}</a></div>
+<h1>Transformar em horário <small>{{ manual.nome }}</small></h1>
+<p class="ajuda">Cria um horário com as aulas deste horário manual exatamente onde estão, todas travadas. Ele aparece em
+  <strong>Horários</strong>, sai nos relatórios, pode ser baixado em planilha e <strong>publicado</strong>. O horário manual
+  continua existindo: se ele mudar, use <strong>Atualizar a partir do manual</strong> no horário criado (enquanto não estiver
+  publicado).</p>
+
+<section class="cartao">
+  <h2>Conferência</h2>
+  <div class="painel">
+    <div class="cartao numero"><strong>{{ conf.aulas|length }}</strong>aulas entram no horário</div>
+    <div class="cartao numero {% if conf.faltando %}ruim{% endif %}"><strong>{{ conf.faltando|length }}</strong>turma{{ conf.faltando|length|pluralize }} incompleta{{ conf.faltando|length|pluralize }}</div>
+    <div class="cartao numero {% if conf.erros %}ruim{% endif %}"><strong>{{ conf.erros|length }}</strong>violações de regras obrigatórias</div>
+    <div class="cartao numero"><strong>{{ conf.total_avisos }}</strong>avisos (regras desejáveis)</div>
+  </div>
+  {% if conf.completo %}
+    <p><span class="selo ok">Tudo certo</span> todas as turmas completas e nenhuma regra obrigatória quebrada.</p>
+  {% else %}
+    <p>Dá para transformar mesmo assim; as pendências ficam registradas no horário criado. Confira antes de publicar.</p>
+  {% endif %}
+
+  {% if conf.faltando %}
+    <h3>Turmas incompletas</h3>
+    <table class="tabela compacta">
+      <thead><tr><th>Turma</th><th>Aulas colocadas</th><th>Faltam</th></tr></thead>
+      <tbody>{% for turma, colocadas, total, faltam in conf.faltando %}
+        <tr><td><a href="{% url 'horarios:manual_editar' manual.pk %}?turma={{ turma.pk }}">{{ turma }}</a></td>
+          <td>{{ colocadas }} de {{ total }}</td><td>{{ faltam }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  {% endif %}
+
+  {% if conf.fora %}
+    <h3>Aulas do manual que não entram como estão</h3>
+    <ul class="lista erro">{% for t in conf.fora %}<li>{{ t }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if conf.erros %}
+    <h3>Regras obrigatórias quebradas</h3>
+    <ul class="lista erro">{% for v in conf.erros %}<li>{{ v.mensagem }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+<form method="post" class="formulario cartao">{% csrf_token %}
+  {% if erro %}<ul class="lista erro"><li>{{ erro }}</li></ul>{% endif %}
+  <div class="campo">
+    <label for="id_nome">Nome do horário:</label>
+    <input type="text" name="nome" id="id_nome" maxlength="120" value="{{ nome }}" required>
+    <div class="helptext">Como ele vai aparecer na lista de horários e nos relatórios.</div>
+  </div>
+  <div class="acoes">
+    <button class="botao">Transformar em horário</button>
+    <a class="botao secundario" href="{% url 'horarios:manual_editar' manual.pk %}">Cancelar</a>
+  </div>
+</form>
+
+{% if horarios %}
+<section class="cartao">
+  <h2>Horários já criados a partir deste manual</h2>
+  <table class="tabela compacta">
+    <thead><tr><th>Nome</th><th>Situação</th><th>Atualizado em</th><th></th></tr></thead>
+    <tbody>{% for g in horarios %}
+      <tr><td><a href="{% url 'horarios:detalhe' g.pk %}">{{ g.nome }}</a></td>
+        <td>{% if g.publicada %}<span class="selo ok">Publicado</span>{% else %}Rascunho{% endif %}</td>
+        <td>{{ g.atualizado_em|date:"d/m/Y H:i" }}</td>
+        <td class="acoes-linha">{% if not g.publicada and perms.horarios.change_gradehorario %}
+          <form method="post" action="{% url 'horarios:atualizar_do_manual' g.pk %}" class="inline"
+                data-confirmar="Refazer as aulas de “{{ g.nome }}” com o conteúdo atual deste horário manual?">{% csrf_token %}
+            <button class="botao secundario pequeno">Atualizar a partir do manual</button>
+          </form>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

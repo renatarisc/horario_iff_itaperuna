@@ -21,6 +21,7 @@
       </form>
     </details>
     <a class="botao" href="{% url 'horarios:gerar' %}?grade_manual={{ grade.pk }}">Gerar horário a partir deste</a>
+    <a class="botao secundario" href="{% url 'horarios:manual_transformar' grade.pk %}" title="Usar este horário manual como está: ele vira um horário que pode ser publicado">Transformar em horário</a>
   </div>
   <button type="button" class="botao-criterios" id="manual-ajuda-abrir" aria-haspopup="dialog">
     <span class="botao-criterios-icone" aria-hidden="true">?</span>Critérios na geração manual

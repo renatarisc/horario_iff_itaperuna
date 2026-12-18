@@ -2,19 +2,20 @@
 {% block titulo %}Horários{% endblock %}
 {% block ajuda %}grade{% endblock %}
 {% block conteudo %}
-<h1>Horários gerados</h1>
+<h1>Horários</h1>
 {% if perms.horarios.add_gradehorario %}<div class="acoes"><a class="botao" href="{% url 'horarios:gerar' %}">Gerar novo horário</a></div>{% endif %}
 <table class="tabela">
-  <thead><tr><th>Semestre</th><th>Nome</th><th>Situação</th><th>Penalidade</th><th>Criada por</th><th>Criada em</th><th></th></tr></thead>
+  <thead><tr><th>Semestre</th><th>Nome</th><th>Origem</th><th>Situação</th><th>Penalidade</th><th>Criada por</th><th>Criada em</th><th></th></tr></thead>
   <tbody>
   {% for g in grades %}
     <tr><td>{{ g.semestre }}</td><td><a href="{% url 'horarios:detalhe' g.pk %}">{{ g.nome }}</a></td>
+      <td>{% if g.do_manual %}<span class="selo origem-manual" title="Transformado de um horário manual">Manual</span>{% else %}Automático{% endif %}</td>
       <td>{% if g.publicada %}<span class="selo ok">Publicada</span>{% else %}Rascunho{% endif %}
         {% if g.sugestao %}<span class="selo aviso" title="Quebra premissa(s) obrigatória(s)">Sugestão</span>{% endif %}</td>
-      <td>{{ g.penalidade }}</td><td>{{ g.criado_por|default:"–" }}</td><td>{{ g.criado_em|date:"d/m/Y H:i" }}</td>
+      <td>{% if g.do_manual %}–{% else %}{{ g.penalidade }}{% endif %}</td><td>{{ g.criado_por|default:"–" }}</td><td>{{ g.criado_em|date:"d/m/Y H:i" }}</td>
       <td class="acoes-linha"><a class="botao secundario pequeno" href="{% url 'horarios:baixar' g.pk %}">Baixar .xlsx</a>
         {% if perms.horarios.delete_gradehorario and not g.publicada %}<button class="botao secundario pequeno perigo" form="form-excluir-grade" formaction="{% url 'horarios:excluir' g.pk %}" data-confirmar="Excluir o horário “{{ g.nome }}”? Esta ação não pode ser desfeita.">Excluir</button>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="7">Nenhum horário gerado.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="8">Nenhum horário ainda.</td></tr>{% endfor %}
   </tbody>
 </table>
 <form method="post" id="form-excluir-grade">{% csrf_token %}</form>
