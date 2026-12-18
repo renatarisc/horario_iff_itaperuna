@@ -67,33 +67,40 @@
   tipo.addEventListener("change", atualizar);
   atualizar();
 
-  // Turmas: aparecem sob o curso marcado, só as do semestre escolhido. Desmarcar o curso desmarca suas turmas.
+  // Turmas: aparecem sob o curso marcado (só as do semestre escolhido), já todas marcadas;
+  // a pessoa desmarca as que ficam de fora. Desmarcar o curso desmarca suas turmas.
   const semestre = document.getElementById("id_semestre");
   if (!semestre) return;
-  function filtrarTurmas() {
+  function filtrarTurmas(preencher) {
     document.querySelectorAll(".curso-item").forEach(item => {
       const marcado = item.querySelector("input[name='cursos']").checked;
       const caixa = item.querySelector(".curso-turmas");
       item.classList.toggle("marcado", marcado);
-      let visiveis = 0;
+      const visiveis = [];
       item.querySelectorAll(".turma-opcao").forEach(op => {
         const t = op.querySelector("input");
         const ok = marcado && !!semestre.value && t.dataset.semestre === semestre.value;
         if (!ok) t.checked = false;
         op.hidden = !ok;
-        if (ok) visiveis++;
+        if (ok) visiveis.push(t);
       });
+      // Ao marcar o curso, trocar o semestre ou abrir a tela: curso sem turma marcada = todas marcadas.
+      if (preencher && visiveis.length && !visiveis.some(t => t.checked)) visiveis.forEach(t => { t.checked = true; });
       caixa.hidden = !marcado;
       const nota = caixa.querySelector(".curso-turmas-nota");
-      const marcadas = item.querySelectorAll(".turma-opcao input:checked").length;
-      nota.textContent = !semestre.value ? "Todas as turmas (escolha o semestre para selecionar turmas)"
-        : !visiveis ? "Nenhuma turma neste semestre"
-        : marcadas ? "Só as turmas marcadas:" : "Todas as turmas, ou marque algumas:";
+      const marcadas = visiveis.filter(t => t.checked).length;
+      nota.classList.toggle("alerta", !!visiveis.length && !marcadas);
+      nota.textContent = !semestre.value ? "Todas as turmas do curso. Escolha o semestre para excluir alguma."
+        : !visiveis.length ? "Nenhuma turma deste curso no semestre escolhido."
+        : !marcadas ? "Nenhuma turma marcada: marque ao menos uma ou desmarque o curso."
+        : marcadas === visiveis.length ? "Todas as turmas. Desmarque as que não terão a reserva:"
+        : `${marcadas} de ${visiveis.length} turmas. Desmarque as que não terão a reserva:`;
     });
   }
-  document.querySelectorAll("input[name='cursos'], input[name='turmas']").forEach(c => c.addEventListener("change", filtrarTurmas));
-  semestre.addEventListener("change", filtrarTurmas);
-  filtrarTurmas();
+  document.querySelectorAll("input[name='cursos']").forEach(c => c.addEventListener("change", () => filtrarTurmas(true)));
+  document.querySelectorAll("input[name='turmas']").forEach(c => c.addEventListener("change", () => filtrarTurmas(false)));
+  semestre.addEventListener("change", () => filtrarTurmas(true));
+  filtrarTurmas(true);
 })();
 </script>
 {% endif %}

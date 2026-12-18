@@ -228,9 +228,8 @@ class RegraExcecaoForm(forms.ModelForm):
         self.fields["horarios"].label = "Horários"
         self.fields["turmas"].queryset = Turma.objects.select_related("curso", "semestre")
         self.fields["cursos"].help_text = (
-            "Cursos por turno e modalidade. Ao marcar um curso, as turmas dele aparecem logo abaixo "
-            "(do semestre escolhido). "
-            "Marque turmas só se a reserva for para algumas; sem turma marcada = todas as turmas do curso.")
+            "Cursos por turno e modalidade. Ao marcar um curso, as turmas dele (do semestre escolhido) "
+            "aparecem logo abaixo, todas marcadas: desmarque as que não terão a reserva.")
 
     @property
     def campos_por_tipo(self):
@@ -266,6 +265,36 @@ class RegraExcecaoForm(forms.ModelForm):
             for tc, niveis in por_turno.items() if any(niveis.values())
         ]
 
+    def _validar_turmas_da_reserva(self, dados):
+        """Na tela, marcar o curso marca todas as turmas dele; a pessoa desmarca as que ficam de fora.
+        Ao salvar: curso com todas as turmas marcadas guarda nenhuma (= todas, inclusive turmas criadas
+        depois); curso com turmas no semestre e nenhuma marcada é erro."""
+        cursos = dados.get("cursos")
+        if not cursos:
+            self.add_error("cursos", "Escolha pelo menos um curso.")
+            return
+        turmas = (dados.get("turmas") or Turma.objects.none()).filter(curso__in=cursos)
+        semestre = dados.get("semestre")
+        if semestre is None:
+            if turmas.exists():
+                self.add_error("semestre", "Para excluir turmas, informe o semestre "
+                                           "(as turmas mudam a cada semestre).")
+            dados["turmas"] = turmas
+            return
+        if turmas.exclude(semestre=semestre).exists():
+            self.add_error("cursos", "Escolha turmas do semestre informado.")
+            return
+        manter = []
+        for curso in cursos:
+            do_semestre = set(Turma.objects.filter(curso=curso, semestre=semestre).values_list("pk", flat=True))
+            marcadas = {t.pk for t in turmas if t.curso_id == curso.pk}
+            if do_semestre and not marcadas:
+                self.add_error("cursos", f"Nenhuma turma de {curso.sigla} marcada: marque ao menos uma "
+                                         "ou desmarque o curso.")
+            elif marcadas != do_semestre:
+                manter += marcadas
+        dados["turmas"] = Turma.objects.filter(pk__in=manter)
+
     def clean(self):
         dados = super().clean()
         tipo = dados.get("tipo")
@@ -276,20 +305,7 @@ class RegraExcecaoForm(forms.ModelForm):
                     vazio = {"cursos": Curso.objects.none(), "turmas": Turma.objects.none()}
                     dados[campo] = vazio.get(campo)
         if tipo == self.T.BLOQUEIO_CURSO:
-            cursos = dados.get("cursos")
-            if not cursos:
-                self.add_error("cursos", "Escolha pelo menos um curso.")
-            turmas = dados.get("turmas")
-            if turmas and cursos:
-                # Turmas de curso desmarcado não valem.
-                turmas = dados["turmas"] = turmas.filter(curso__in=cursos)
-            if turmas:
-                semestre = dados.get("semestre")
-                if semestre is None:
-                    self.add_error("semestre", "Para escolher turmas específicas, informe o semestre "
-                                               "(as turmas mudam a cada semestre).")
-                elif turmas.exclude(semestre=semestre).exists():
-                    self.add_error("turmas", "Escolha turmas do semestre informado.")
+            self._validar_turmas_da_reserva(dados)
         return dados
 
 

@@ -732,3 +732,4 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
 .formulario .turma-opcao { display: inline-flex; align-items: center; gap: .3rem; margin: 0; font-weight: 500; font-size: .82rem; cursor: pointer; }
 .formulario .turma-opcao[hidden] { display: none; }
 .turma-opcao input { margin: 0; accent-color: var(--verde-escuro); }
+.curso-turmas-nota.alerta { color: var(--erro); font-style: normal; font-weight: 600; }

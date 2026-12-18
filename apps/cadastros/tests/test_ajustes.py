@@ -445,3 +445,17 @@ class BloqueioPorCursoTelaTest(TestCase):
         self.assertEqual(list(regra.turmas.all()), [t1])  # t2 é de curso não marcado
         self.assertTrue(regra.atinge_turma(t1.id, self.c1.id))
         self.assertFalse(regra.atinge_turma(t1b.id, self.c1.id))
+
+    def test_todas_as_turmas_marcadas_vale_o_curso_inteiro_e_nenhuma_e_erro(self):
+        self.client.force_login(self.diretor)
+        url = reverse("cadastros:novo", args=["regras-excecao"])
+        sem = f.semestre()
+        t1, t2 = f.turma(sem, self.c1), f.turma(sem, self.c1)
+        dados = {"tipo": RegraExcecao.Tipo.BLOQUEIO_CURSO, "descricao": "Clube", "cursos": [self.c1.pk],
+                 "semestre": sem.pk, "ativa": "on"}
+        self.assertContains(self.client.post(url, dados), f"Nenhuma turma de {self.c1.sigla} marcada")
+        resp = self.client.post(url, {**dados, "turmas": [t1.pk, t2.pk]})
+        self.assertEqual(resp.status_code, 302)
+        regra = RegraExcecao.objects.get(descricao="Clube")
+        self.assertFalse(regra.turmas.exists())  # todas marcadas = curso inteiro (vale p/ turmas futuras)
+        self.assertTrue(regra.atinge_turma(t2.id, self.c1.id))
