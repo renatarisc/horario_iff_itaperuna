@@ -721,12 +721,7 @@ td.alvo:hover .manual-alvo, .manual-alvo:focus-visible { opacity: 1; color: var(
   /* Sem o cadeado das aulas travadas no papel. */
   .aula.fixada strong::after { content: none !important; }
 }
-/* título do quadro na primeira linha do cabeçalho, centralizado (ganha espaço) */
-.quadro thead tr.quadro-titulo th { text-align: center; vertical-align: middle; padding: .35rem .5rem; border-bottom-color: rgba(255,255,255,.25); }
-.quadro tr.quadro-titulo h2 { margin: 0; font-size: 1.05rem; color: #fff; line-height: 1.3; }
-.quadro tr.quadro-titulo small { font-weight: 500; opacity: .85; }
-.quadro tr.quadro-titulo .quadro-sala { font-size: .95rem; font-weight: 500; margin-left: .6rem; }
-.quadro tr.quadro-titulo .quadro-subtitulo { font-size: .85rem; font-weight: 400; opacity: .85; }
+.quadro-sala { margin: -.2rem 0 .5rem; font-size: 1rem; }
 /* Local da aula (sala e/ou laboratório) nos horários dos docentes: mesma fonte da turma. */
 .aula .local .lab { color: var(--cor-escura); font-weight: 600; }
 

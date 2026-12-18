@@ -116,11 +116,11 @@
 {% if turma and tela %}
 <div class="manual-area">
   <section class="quadro-bloco manual-quadro">
+    <h2>{{ turma }} <small>({{ tela.total_colocadas }} de {{ tela.total_aulas }} aulas colocadas)</small></h2>
     <p class="ajuda" id="manual-dica" aria-live="polite">Escolha uma disciplina na lista abaixo da grade.</p>
     <div class="manual-erro" id="manual-erro" role="alert" hidden></div>
     <table class="quadro manual">
-      <thead><tr class="quadro-titulo"><th colspan="{{ tela.dias|length|add:1 }}"><h2>{{ turma }} <small>({{ tela.total_colocadas }} de {{ tela.total_aulas }} aulas colocadas)</small>{% if turma.sala %} <span class="quadro-sala">Sala: <strong>{{ turma.sala }}</strong></span>{% endif %}</h2></th></tr>
-      <tr><th>Horário</th>{% for d in tela.dias %}<th>{{ d.label }}</th>{% endfor %}</tr></thead>
+      <thead><tr><th>Horário</th>{% for d in tela.dias %}<th>{{ d.label }}</th>{% endfor %}</tr></thead>
       <tbody>
       {% for linha in tela.linhas %}
         {% if linha.intervalo_antes %}<tr class="intervalo"><th>{% if linha.intervalo %}{{ linha.intervalo.0|time:"H:i" }}–{{ linha.intervalo.1|time:"H:i" }}{% endif %}</th><td colspan="5">Intervalo</td></tr>{% endif %}

@@ -1,7 +1,9 @@
 <section class="quadro-bloco">
+  <h2>{{ q.titulo }}{% if q.total_aulas is not None %} <small>({{ q.total_aulas }} aula{{ q.total_aulas|pluralize }} | {{ q.total_disciplinas }} disciplina{{ q.total_disciplinas|pluralize }}{% if q.total_atividades %} + {{ q.total_atividades }} tempo(s) de atividades extras{% endif %})</small>{% endif %}</h2>
+  {% if q.sala %}<p class="quadro-sala">Sala: <strong>{{ q.sala }}</strong></p>{% endif %}
+  {% if q.subtitulo %}<p class="ajuda">Área prioritária: {{ q.subtitulo }}</p>{% endif %}
   <table class="quadro">
-    <thead><tr class="quadro-titulo"><th colspan="{{ q.dias|length|add:1 }}"><h2>{{ q.titulo }}{% if q.total_aulas is not None %} <small>({{ q.total_aulas }} aula{{ q.total_aulas|pluralize }} | {{ q.total_disciplinas }} disciplina{{ q.total_disciplinas|pluralize }}{% if q.total_atividades %} + {{ q.total_atividades }} tempo(s) de atividades extras{% endif %})</small>{% endif %}{% if q.sala %} <span class="quadro-sala">Sala: <strong>{{ q.sala }}</strong></span>{% endif %}{% if q.subtitulo %} <span class="quadro-subtitulo">· Área prioritária: {{ q.subtitulo }}</span>{% endif %}</h2></th></tr>
-    <tr><th>Horário</th>{% for d in q.dias %}<th>{{ d.label }}</th>{% endfor %}</tr></thead>
+    <thead><tr><th>Horário</th>{% for d in q.dias %}<th>{{ d.label }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for linha in q.linhas %}
       {% if linha.intervalo_antes %}<tr class="intervalo"><th>{% if linha.intervalo %}{{ linha.intervalo.0|time:"H:i" }}–{{ linha.intervalo.1|time:"H:i" }}{% endif %}</th><td colspan="5">Intervalo</td></tr>{% endif %}
